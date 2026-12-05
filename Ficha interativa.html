@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RPG Character Sheet</title>
+<style>
+  :root {
+    --ink: #1a1a1f;
+    --mid: #808085;
+    --faint: #b3b3b8;
+    --panel: #e8e8e8;
+    --panel-line: #c7c7c7;
+    --soft: #e0e0e0;
+    --accent: #731a1f;
+    --desk: #cfcfd2;
+    --paper: #fff; --wzbg: #2a2a30; --text2: #3a3a41; --warnbg: #f7ecec; --hover: #f1f1f3;
+    --track: #dcdce0; --line: #9a9aa1; --btn: #731a1f; --btnh: #8a2128;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --ink: #ececf0; --mid: #a0a0a8; --faint: #6c6c75; --panel: #2b2b32; --panel-line: #44444d; --soft: #35353d;
+    --accent: #e58f95; --desk: #121215; --paper: #1c1c21; --wzbg: #0c0c0e; --text2: #c9c9d0; --warnbg: #3a2428;
+    --hover: #2a2a31; --track: #3a3a42; --line: #6c6c75; --btn: #a8323a; --btnh: #bd3d46;
+  }
+  :root.dark .f:hover { background: rgba(255,255,255,.06); }
+  :root.dark .f:focus { background: rgba(255,255,255,.1); box-shadow: 0 0 0 1px rgba(229,143,149,.6); }
+  :root.dark .page { box-shadow: 0 2px 14px rgba(0,0,0,.6); }
+  @media print {
+    :root.dark { color-scheme: light; --ink: #1a1a1f; --mid: #808085; --faint: #b3b3b8; --panel: #e8e8e8;
+      --panel-line: #c7c7c7; --soft: #e0e0e0; --accent: #731a1f; --desk: #cfcfd2; --paper: #fff; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; background: var(--desk); color: var(--ink);
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* toolbar */
+  .bar {
+    position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; align-items: center; justify-content: center;
+    padding: 10px 16px; background: #2a2a30; color: #e9e9ec; font-size: 12px;
+  }
+  .bar button {
+    font: inherit; font-weight: 600; color: #fff; background: #44444c; border: 0; border-radius: 6px;
+    padding: 6px 12px; cursor: pointer;
+  }
+  .bar button:hover { background: #5a5a64; }
+  .bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .bar .hint { color: #b9b9c0; margin-left: 12px; }
+  .bar .saved { color: #9bd0a6; min-width: 64px; }
+
+  /* pages */
+  .page {
+    position: relative; width: 844px; height: 1092px; margin: 24px auto; background: var(--paper); overflow: hidden;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .22);
+  }
+  .box { position: absolute; border: 1.5px solid var(--ink); background: var(--paper); }
+  .thin { border-width: 1.2px; }
+  .panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-line); }
+  .soft { position: absolute; background: var(--soft); }
+  .rule { position: absolute; height: 1px; background: var(--ink); }
+  .rule.mid { background: var(--mid); }
+  .t { position: absolute; white-space: nowrap; line-height: 1.2; }
+  .c { text-align: center; }
+  .cap { font-size: 7.5px; font-weight: 700; letter-spacing: .06em; }
+  .bl { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; pointer-events: none;
+        font-size: 7.5px; font-weight: 700; letter-spacing: .06em; }
+  .gray { color: var(--mid); }
+
+  /* inputs */
+  .f {
+    position: absolute; border: 0; background: transparent; padding: 0; margin: 0; color: var(--ink);
+    font-family: inherit; line-height: 1.3; outline: none; resize: none; border-radius: 3px;
+  }
+  .f:hover { background: rgba(115, 26, 31, .04); }
+  .f:focus { background: rgba(115, 26, 31, .08); box-shadow: 0 0 0 1px rgba(115, 26, 31, .4); }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+  select.f { -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+  select.f.empty { color: var(--faint); }
+  select.f.empty.mid { color: var(--mid); }
+  select.f option { color: var(--ink); background: var(--paper); font-size: 12px; }
+  .f::placeholder { color: var(--faint); opacity: 1; }
+
+  /* ticks: click once = proficient, twice = expertise */
+  .tick {
+    position: absolute; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); cursor: pointer; flex: none;
+  }
+  .tick::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: var(--ink); opacity: 0; }
+  .tick::before { content: ""; position: absolute; inset: -3px; border: 1px solid var(--ink); border-radius: 50%; opacity: 0; }
+  .tick[data-s="1"]::after, .tick[data-s="2"]::after { opacity: 1; }
+  .tick[data-s="2"]::before { opacity: 1; }
+  .tick:focus-visible { outline: 2px solid rgba(115, 26, 31, .6); outline-offset: 3px; }
+  .row .tick { position: relative; }
+
+  .row { position: absolute; display: flex; align-items: center; gap: 6px; font-size: 8.5px; height: 14px; white-space: nowrap; }
+  .row .val { width: 22px; height: 14px; border-bottom: 1px solid var(--ink); text-align: center; font-weight: 600; font-size: 8px; line-height: 14px; }
+  .row .ab { color: var(--mid); }
+
+  .mod { position: absolute; left: 0; width: 90px; top: 24px; text-align: center; font-size: 30px; font-weight: 500; line-height: 1.2; }
+  .calc { font-weight: 500; }
+
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .page { margin: 0; box-shadow: none; zoom: .96 !important; break-after: page; page-break-after: always; }
+    .f:hover, .f:focus { background: transparent; box-shadow: none; }
+    select.f.empty { color: transparent; }
+    .f::placeholder { color: transparent; }
+    @page { size: letter; margin: 0; }
+  }
+  /* ===== start-up wizard ===== */
+  body.wizard-on .bar, body.wizard-on #sheet { display: none; }
+  #wizard { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: var(--wzbg); overflow-y: auto; }
+  body:not(.wizard-on) #wizard { display: none; }
+  .wz-card { width: 100%; max-width: 560px; margin: auto; background: var(--paper); border-radius: 14px; padding: 32px 32px 26px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.4); }
+  .wz-screen { display: none; }
+  .wz-screen.on { display: block; }
+  .wz-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); margin: 0 0 6px; }
+  .wz-card h1 { font-size: 24px; line-height: 1.2; margin: 0 0 12px; }
+  .wz-card p { font-size: 14.5px; line-height: 1.55; margin: 0 0 14px; color: var(--text2); }
+  .wz-warn { display: flex; gap: 14px; align-items: flex-start; background: var(--warnbg); border: 1.5px solid var(--accent);
+    border-radius: 10px; padding: 14px 16px; margin: 0 0 18px; }
+  .wz-warn .ic { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: #fff;
+    font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .wz-warn p { margin: 0; font-size: 14px; }
+  .wz-actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 22px; }
+  .wz-actions.end { justify-content: flex-end; }
+  .wz-btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 10px 18px; cursor: pointer;
+    border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); }
+  .wz-btn:hover { background: var(--hover); }
+  .wz-btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+  .wz-btn.primary:hover { background: var(--btnh); }
+  .wz-btn:focus-visible, .wz-choice:focus-visible { outline: 3px solid rgba(115,26,31,.45); outline-offset: 2px; }
+  .wz-choices { display: grid; gap: 12px; margin-top: 6px; }
+  .wz-choice { font: inherit; text-align: left; cursor: pointer; background: var(--paper); color: var(--ink);
+    border: 1.5px solid var(--ink); border-radius: 12px; padding: 16px 18px; }
+  .wz-choice:hover { border-color: var(--accent); background: var(--hover); }
+  .wz-choice strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .wz-choice span { font-size: 13.5px; color: var(--text2); line-height: 1.45; }
+  .wz-steps { display: flex; gap: 6px; margin: 0 0 18px; }
+  .wz-steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--track); }
+  .wz-steps i.done { background: var(--accent); }
+  .wz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .wz-grid .full { grid-column: 1 / -1; }
+  .wz-lab { display: block; font-size: 12px; font-weight: 700; letter-spacing: .03em; margin-bottom: 4px; }
+  .wz-lab small { font-weight: 400; color: var(--mid); letter-spacing: 0; }
+  .wz-in { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--paper); border: 1.5px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; }
+  textarea.wz-in { min-height: 84px; resize: vertical; }
+  .wz-in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(115,26,31,.18); }
+  .wz-attrs { display: grid; gap: 10px; }
+  .wz-attr { display: grid; grid-template-columns: 1fr 84px 36px 48px; gap: 12px; align-items: center; }
+  .wz-attr b { display: block; font-size: 14px; }
+  .wz-attr small { color: var(--text2); font-size: 12.5px; }
+  .wz-attr .mod { position: static; width: auto; font-size: 20px; font-weight: 600; text-align: center; color: var(--accent); }
+  .wz-tip { font-size: 13px; background: var(--hover); border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; }
+  @media (max-width: 480px) { .wz-card { padding: 24px 18px 20px; } .wz-grid { grid-template-columns: 1fr; } }
+  @media print { #wizard { display: none !important; } }
+
+  .wz-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -8px 0 16px; min-height: 32px; }
+  .wz-mini { font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink); background: var(--paper);
+    border: 1.5px solid var(--line); padding: 5px 11px; border-radius: 8px; }
+  .wz-mini:hover { background: var(--hover); }
+  .wz-mini:focus-visible { outline: 3px solid rgba(115,26,31,.45); outline-offset: 2px; }
+  .wz-mini[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: #fff; }
+  #wz-lang { display: none; }
+  #wz-lang .wz-mini:first-child { border-radius: 8px 0 0 8px; }
+  #wz-lang .wz-mini:last-child { border-radius: 0 8px 8px 0; margin-left: -1.5px; }
+  .wz-card[data-screen="wz-warn"] #wz-lang { display: inline-flex; }
+  .wz-top .theme-btn { margin-left: auto; }
+  .dice-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+    color: var(--ink); background: var(--paper); border: 1.2px solid var(--ink); border-radius: 6px; }
+  .dice-btn:hover { background: var(--panel); }
+  .dice-btn:focus-visible { outline: 2px solid rgba(115,26,31,.6); outline-offset: 2px; }
+  .box > .dice-btn { position: absolute; left: 68px; top: 61px; width: 19px; height: 22px; }
+  .box > .dice-btn svg { width: 12px; height: 12px; }
+  .wz-attr .dice-btn { width: 36px; height: 36px; border-color: var(--line); }
+  .wz-attr .dice-btn svg { width: 18px; height: 18px; }
+  .wz-attr small.rolled { display: block; min-height: 16px; color: var(--accent); font-weight: 600; }
+  .wz-rollall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+  .wz-rollall .wz-mini { display: inline-flex; align-items: center; gap: 7px; }
+  .wz-rollall .wz-mini svg { width: 16px; height: 16px; }
+  .wz-note { font-size: 12.5px !important; margin: 0 !important; color: var(--text2); }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: none;
+    background: #2a2a30; color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  #toast.on { display: block; }
+  @media print { .dice-btn, #toast { display: none !important; } }
+  /* ===== Cyberpunk sheet ===== */
+  body.sys-cp #sheet, body:not(.sys-cp) #sheet-cp, body.wizard-on #sheet-cp { display: none; }
+  body.sys-cp .bar .hint { display: none; }
+  .cp-page { width: 844px; max-width: 100%; margin: 24px auto; padding: 18px; background: var(--paper); box-shadow: 0 2px 14px rgba(0,0,0,.22); font-size: 11px; }
+  :root.dark .cp-page { box-shadow: 0 2px 14px rgba(0,0,0,.6); }
+  .cp-title { background: var(--ink); color: var(--paper); font-size: 20px; font-weight: 800; padding: 6px 10px; margin: 0 0 14px; }
+  .cp-bar { display: inline-block; background: var(--ink); color: var(--paper); font-weight: 800; padding: 2px 9px; letter-spacing: .05em; font-size: 12px; text-transform: uppercase; white-space: nowrap; }
+  .cp-page > .cp-bar, .cp-top > div > .cp-bar { margin: 10px 0 6px; }
+  .cp-top { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 8px; align-items: start; }
+  .cp-row { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; }
+  .cp-lab { flex: none; width: 110px; font-weight: 700; }
+  .cp-note { font-size: 10px; color: var(--mid); margin: 3px 0 8px; }
+  .cp-credit { font-size: 9px; color: var(--mid); margin: 12px 0 0; }
+  .cp h3 { margin: 0 0 4px; font-size: 20px; }
+  .cf { position: static; width: 100%; min-width: 0; height: 24px; font-size: 12px; border: 1px solid var(--faint); padding: 0 6px; background: var(--paper); }
+  textarea.cf { height: 70px; padding: 4px 6px; line-height: 1.35; }
+  textarea.cf.tall { height: 100px; } textarea.cf.xl { height: 420px; }
+  .cf.n { width: 52px; flex: none; text-align: center; padding: 0 2px; }
+  select.cf { padding-right: 20px; }
+  select.cf, select.cf:hover, select.cf:focus { background-image: linear-gradient(45deg, transparent 50%, var(--mid) 50%), linear-gradient(135deg, var(--mid) 50%, transparent 50%) !important;
+    background-position: calc(100% - 12px) 50%, calc(100% - 7px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .cp .tick { position: relative; display: inline-block; flex: none; }
+  .cp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; }
+  .cp-stat { display: flex; align-items: center; gap: 4px; }
+  .cp-stat b { font-size: 14px; width: 40px; flex: none; }
+  .cp-stat .cf.n { width: 40px; }
+  .cp-out { display: inline-block; min-width: 30px; text-align: center; font-weight: 700; border-bottom: 1.5px solid var(--ink); padding: 0 3px; }
+  .cp-out.wide { min-width: 56px; }
+  .cp .dice-btn { width: 22px; height: 24px; flex: none; }
+  .cp .dice-btn svg { width: 13px; height: 13px; }
+  .cp-loc { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; text-align: center; margin-top: 6px; }
+  .cp-loc i { display: block; font-size: 10px; font-weight: 700; line-height: 1.2; margin-bottom: 2px; }
+  .cp-loc .cf { width: 100%; }
+  .cp-boxes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 10px; text-align: center; }
+  .cp-box { border: 1.5px solid var(--ink); border-radius: 6px; padding: 3px 2px 5px; }
+  .cp-box i { display: block; font-size: 9px; font-weight: 800; letter-spacing: .05em; }
+  .cp-box span { display: block; font-size: 17px; font-weight: 700; min-height: 22px; }
+  .cp-wounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; }
+  .cp-w { text-align: center; } .cp-w i { display: block; font-size: 8.5px; font-weight: 800; } .cp-w em { display: block; font-size: 8px; background: var(--ink); color: var(--paper); font-style: normal; margin-top: 2px; }
+  .cp-wt { display: flex; gap: 2px; justify-content: center; margin-top: 2px; }
+  .cp-wstate { font-weight: 700; margin: 8px 0 0; color: var(--accent); }
+  .cp-draw { border: 2px solid var(--ink); border-radius: 12px; padding: 10px; min-height: 360px; text-align: center; }
+  .cp-draw img { display: block; max-width: 100%; max-height: 300px; margin: 8px auto; }
+  .cp-draw .wz-mini { margin: 4px 3px; }
+  .cp-skills { columns: 3; column-gap: 14px; }
+  .cp-grp { break-inside: auto; margin-bottom: 6px; }
+  .cp-grp h4 { margin: 6px 0 2px; font-size: 11px; background: var(--panel); padding: 2px 5px; letter-spacing: .05em; break-after: avoid; }
+  .cp-sk { display: flex; align-items: center; gap: 4px; height: 21px; border-bottom: 1px dotted var(--faint); break-inside: avoid; }
+  .cp-sk.role { background: rgba(115,26,31,.14); font-weight: 700; }
+  :root.dark .cp-sk.role { background: rgba(229,143,149,.2); }
+  .cp-sk .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cp-sk .cf.nmi { flex: 1; min-width: 30px; height: 18px; font-size: 10.5px; border: 0; border-bottom: 1px solid var(--faint); background: transparent; }
+  .cp-sk .cf.ss { width: 54px; flex: none; height: 18px; font-size: 10px; padding: 0 14px 0 2px; }
+  .cp-sk .cf.n.s { width: 32px; height: 18px; font-size: 11px; }
+  .cp-sk .tot { width: 34px; flex: none; text-align: right; color: var(--accent); font-weight: 700; font-size: 10.5px; }
+  .cp-tbl { display: grid; gap: 2px; align-items: center; margin-bottom: 6px; }
+  .cp-tbl > b { font-size: 10px; padding: 2px 3px; background: var(--panel); }
+  .cp-tbl .cf { width: 100%; height: 20px; font-size: 10.5px; padding: 0 3px; }
+  .cp-tbl select.cf { padding-right: 12px; }
+  .cp-tbl .cp-out { min-width: 0; }
+  @media (max-width: 880px) { .cp-top { grid-template-columns: 1fr; } .cp-skills { columns: 1; } }
+  @media print {
+    .cp-page { margin: 0; box-shadow: none; width: 100%; break-after: page; zoom: .9; }
+    .cp-draw button, .cp .dice-btn { display: none !important; }
+    .cf, .cp-sk .cf.nmi { border-color: transparent; background: transparent; }
+    select.cf { background-image: none !important; }
+    select.cf.empty { color: transparent; }
+  }
+  .wz-attr small { display: block; }
+  .wz-attr.cs { grid-template-columns: 1fr 84px 36px; }
+  .wz-choice .sub { display: block; }
+
+  /* ===== mobile and safe areas ===== */
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  .bar { top: env(safe-area-inset-top, 0px); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: #2a2a30; }
+  #wizard { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #toast { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); max-width: 92vw; text-align: center; }
+  .cp-scroll { overflow-x: auto; }
+  .cp-top > div { min-width: 0; }
+  @media print { body::before { display: none; } }
+  @media (max-width: 700px) {
+    .bar { flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
+    .bar button { padding: 9px 12px; }
+    .bar .hint { display: none; }
+    .page { margin: 10px auto; }
+    .wz-btn, .wz-choice, .wz-mini { min-height: 44px; }
+    .wz-mini { padding: 6px 12px; }
+    .wz-in { font-size: 16px; }
+    .wz-card h1 { font-size: 21px; }
+    .wz-actions .wz-btn.primary { flex: 1; }
+    .wz-attr { grid-template-columns: 1fr 72px 40px 38px; gap: 8px; }
+    .wz-attr.cs { grid-template-columns: 1fr 72px 40px; }
+    .wz-attr .dice-btn { width: 40px; height: 40px; }
+    .cp-page { padding: 10px; margin: 10px auto; }
+    .cp-stats { grid-template-columns: repeat(2, 1fr); }
+    .cp-stat { flex-wrap: wrap; }
+    .cf { height: 34px; font-size: 16px; }
+    .cf.n { width: 56px; }
+    .cp-stat .cf.n { width: 50px; }
+    .cp-sk { height: 32px; }
+    .cp-sk .cf.n.s { width: 46px; height: 28px; font-size: 15px; }
+    .cp-sk .cf.nmi { height: 28px; font-size: 14px; }
+    .cp-sk .cf.ss { height: 28px; width: 64px; font-size: 13px; }
+    .cp-sk .tick { width: 22px !important; height: 22px !important; }
+    .cp-wt .tick { width: 14px !important; height: 14px !important; }
+    .cp-tbl .cf { height: 30px; font-size: 14px; }
+    .cp .dice-btn { width: 32px; height: 34px; }
+    .cp-draw { min-height: 160px; }
+    .cp-loc .cf { padding: 0 1px; }
+  }
+</style>
+<script>(function(){try{var t=localStorage.getItem('rpg-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}})();</script>
+</head>
+<body class="wizard-on">
+
+<div id="wizard" role="dialog" aria-modal="true" aria-label="Character sheet setup" data-i18n-aria="dlg">
+  <div class="wz-card" data-screen="wz-warn">
+    <div class="wz-top">
+      <div id="wz-lang" role="group" aria-label="Language / Idioma"><button type="button" class="wz-mini" data-lang="en" aria-pressed="true">English</button><button type="button" class="wz-mini" data-lang="pt" aria-pressed="false" lang="pt-BR">Português (BR)</button></div>
+      <button type="button" class="wz-mini theme-btn" aria-pressed="false"></button>
+    </div>
+
+    <section class="wz-screen on" id="wz-warn" aria-labelledby="wz-warn-h">
+      <p class="wz-kicker" data-i18n="warn_k">BEFORE YOU START</p>
+      <h1 id="wz-warn-h" data-i18n="warn_h">Play this with your Game Master</h1>
+      <div class="wz-warn">
+        <div class="ic" aria-hidden="true">!</div>
+        <p data-i18n="warn_p1">This sheet is meant to be used <strong>in a session with your Game Master / Dungeon Master</strong>. They can help you choose options that fit the campaign, explain rules you are unsure about, and approve your character.</p>
+      </div>
+      <p data-i18n="warn_p2">If you can, have them with you (in person or on a call) while you fill it in. You can always change anything later.</p>
+      <div class="wz-actions end"><button type="button" class="wz-btn primary" data-go="wz-sys" data-i18n="warn_btn">I understand, continue</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-sys" aria-labelledby="wz-sys-h">
+      <p class="wz-kicker" data-i18n="sys_k">YOUR GAME</p>
+      <h1 id="wz-sys-h" data-i18n="sys_h">Which system are you playing?</h1>
+      <p data-i18n="sys_p">Pick the game your table is using. The sheet and the guided steps adapt to it.</p>
+      <div class="wz-choices">
+        <button type="button" class="wz-choice" id="wz-dnd"><strong data-i18n="dnd_t" style="margin:0">Dungeons &amp; Dragons 5th Edition</strong></button>
+        <button type="button" class="wz-choice" id="wz-cp"><strong data-i18n="cp_t" style="margin:0">Cyberpunk 2020</strong></button>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-warn" data-i18n="back">Back</button><span></span></div>
+    </section>
+
+    <section class="wz-screen" id="wz-exp" aria-labelledby="wz-exp-h">
+      <p class="wz-kicker" data-i18n="exp_k">YOUR EXPERIENCE</p>
+      <h1 id="wz-exp-h" data-i18n="exp_h">Are you new to RPGs?</h1>
+      <p data-i18n="exp_p">Pick what suits you. Either way, you can still edit every field of the sheet afterwards.</p>
+      <div class="wz-choices">
+        <button type="button" class="wz-choice" id="wz-new"><strong data-i18n="new_t">I’m new</strong><span data-i18n="new_d">Guide me step by step.</span></button>
+        <button type="button" class="wz-choice" id="wz-pro"><strong data-i18n="pro_t">I’m familiar</strong><span data-i18n="pro_d">Take me straight to the full character sheet.</span></button>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-sys" data-i18n="back">Back</button><span></span></div>
+    </section>
+
+    <section class="wz-screen" id="wz-s1" data-sys="dnd" aria-labelledby="wz-s1-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i></i><i></i></div>
+      <p class="wz-kicker" data-i18n="s1_k">STEP 1 OF 3</p>
+      <h1 id="wz-s1-h" data-i18n="s1_h">Who is your character?</h1>
+      <p data-i18n="s1_p">Write whatever you like. Everything here is optional and can be changed later.</p>
+      <div class="wz-grid">
+        <div><label class="wz-lab" for="w-name" data-i18n="l_name">CHARACTER NAME</label><input class="wz-in" id="w-name" data-to="p1.name,p2.name" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-player" data-i18n="l_player">PLAYER NAME</label><input class="wz-in" id="w-player" data-to="p1.player" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-age" data-i18n="l_age">AGE</label><input class="wz-in" id="w-age" data-to="p2.age" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-height" data-i18n="l_height">HEIGHT</label><input class="wz-in" id="w-height" data-to="p2.height" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-weight" data-i18n="l_weight">WEIGHT</label><input class="wz-in" id="w-weight" data-to="p2.weight" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-eyes" data-i18n="l_eyes">EYES</label><input class="wz-in" id="w-eyes" data-to="p2.eyes" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-skin" data-i18n="l_skin">SKIN</label><input class="wz-in" id="w-skin" data-to="p2.skin" autocomplete="off"></div>
+        <div><label class="wz-lab" for="w-hair" data-i18n="l_hair">HAIR</label><input class="wz-in" id="w-hair" data-to="p2.hair" autocomplete="off"></div>
+        <div class="full"><label class="wz-lab" for="w-appearance" data-i18n="l_appearance">APPEARANCE</label><textarea class="wz-in" id="w-appearance" data-to="p2.appearance"></textarea></div>
+        <div class="full"><label class="wz-lab" for="w-backstory" data-i18n="l_backstory">BACKSTORY</label><textarea class="wz-in" id="w-backstory" data-to="p2.backstory"></textarea></div>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-exp" data-i18n="back">Back</button><button type="button" class="wz-btn primary" data-go="wz-s2" data-i18n="next">Next</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-s2" data-sys="dnd" aria-labelledby="wz-s2-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i></i></div>
+      <p class="wz-kicker" data-i18n="s2_k">STEP 2 OF 3</p>
+      <h1 id="wz-s2-h" data-i18n="s2_h">Choose your options</h1>
+      <p data-i18n="s2_p">Pick from the lists. Not sure what something means? Ask your Game Master.</p>
+      <div class="wz-grid">
+        <div><label class="wz-lab" for="w-class" data-i18n="l_class">CLASS</label><select class="wz-in" id="w-class" data-to="p1.class" data-src="p1.class"></select></div>
+        <div><label class="wz-lab" for="w-level" data-i18n="l_level">LEVEL</label><select class="wz-in" id="w-level" data-to="p1.level"></select></div>
+        <div><label class="wz-lab" for="w-race" data-i18n="l_race">RACE</label><select class="wz-in" id="w-race" data-to="p1.race" data-src="p1.race"></select></div>
+        <div><label class="wz-lab" for="w-bg" data-i18n="l_bg">BACKGROUND</label><select class="wz-in" id="w-bg" data-to="p1.background" data-src="p1.background"></select></div>
+        <div><label class="wz-lab" for="w-align" data-i18n="l_align">ALIGNMENT</label><select class="wz-in" id="w-align" data-to="p1.alignment" data-src="p1.alignment"></select></div>
+        <div><label class="wz-lab" for="w-cast" data-i18n="l_cast">SPELLCASTING ABILITY <small>(casters only)</small></label><select class="wz-in" id="w-cast" data-to="p3.ability" data-src="p3.ability"></select></div>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-s1" data-i18n="back">Back</button><button type="button" class="wz-btn primary" data-go="wz-s3" data-i18n="next">Next</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-s3" data-sys="dnd" aria-labelledby="wz-s3-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i></div>
+      <p class="wz-kicker" data-i18n="s3_k">STEP 3 OF 3</p>
+      <h1 id="wz-s3-h" data-i18n="s3_h">Set your attributes</h1>
+      <p class="wz-tip" data-i18n="s3_p">Your Game Master will tell you how to get these numbers (rolling dice, or a fixed set like 15, 14, 13, 12, 10, 8). Everything else on the sheet is calculated from them.</p>
+      <div class="wz-rollall">
+        <button type="button" class="wz-mini" id="wz-rollall"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="5.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="10.5" r="1.1" fill="currentColor"/></svg><span data-i18n="rollall">Roll all six</span></button>
+        <p class="wz-note" data-i18n="rollnote">Each score rolls four six-sided dice and drops the lowest. You can also type your own numbers.</p>
+      </div>
+      <div class="wz-attrs" id="wz-attrs"></div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-s2" data-i18n="back">Back</button><button type="button" class="wz-btn primary" id="wz-finish" data-i18n="finish">Finish and open my sheet</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-c1" data-sys="cp" aria-labelledby="wz-c1-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i></i><i></i></div>
+      <p class="wz-kicker" data-i18n="s1_k">STEP 1 OF 3</p>
+      <h1 id="wz-c1-h" data-i18n="s1_h">Who is your character?</h1>
+      <p data-i18n="s1_p">Write whatever you like. Everything here is optional and can be changed later.</p>
+      <div class="wz-grid">
+        <div class="full"><label class="wz-lab" for="wc-handle" data-i18n="l_handle">HANDLE</label><input class="wz-in" id="wc-handle" data-to="cp.handle" autocomplete="off"></div>
+        <div><label class="wz-lab" for="wc-points" data-i18n="l_cpts">CHARACTER POINTS</label><input class="wz-in" id="wc-points" type="number" min="0" data-to="cp.points"></div>
+        <div></div>
+        <div><label class="wz-lab" for="wc-sibm" data-i18n="l_sibm">BROTHERS</label><input class="wz-in" id="wc-sibm" type="number" min="0" data-to="cp.sibM"></div>
+        <div><label class="wz-lab" for="wc-sibf" data-i18n="l_sibf">SISTERS</label><input class="wz-in" id="wc-sibf" type="number" min="0" data-to="cp.sibF"></div>
+        <div class="full"><label class="wz-lab" for="wc-family" data-i18n="l_family">FAMILY BACKGROUND</label><textarea class="wz-in" id="wc-family" data-to="cp.family"></textarea></div>
+        <div class="full"><label class="wz-lab" for="wc-events" data-i18n="l_events">LIFE EVENTS</label><textarea class="wz-in" id="wc-events" data-to="cp.events"></textarea></div>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-exp" data-i18n="back">Back</button><button type="button" class="wz-btn primary" data-go="wz-c2" data-i18n="next">Next</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-c2" data-sys="cp" aria-labelledby="wz-c2-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i></i></div>
+      <p class="wz-kicker" data-i18n="s2_k">STEP 2 OF 3</p>
+      <h1 id="wz-c2-h" data-i18n="s2_h">Choose your options</h1>
+      <p data-i18n="s2_p">Pick from the lists. Not sure what something means? Ask your Game Master.</p>
+      <div class="wz-grid">
+        <div><label class="wz-lab" for="wc-role" data-i18n="l_role">ROLE</label><select class="wz-in" id="wc-role" data-to="cp.role" data-src="cp.role"></select></div>
+        <div><label class="wz-lab" for="wc-famrank" data-i18n="l_famrank">FAMILY RANKING</label><select class="wz-in" id="wc-famrank" data-to="cp.famrank" data-src="cp.famrank"></select></div>
+        <div><label class="wz-lab" for="wc-clothes" data-i18n="l_clothes">CLOTHES</label><select class="wz-in" id="wc-clothes" data-to="cp.clothes" data-dl="clothes"></select></div>
+        <div><label class="wz-lab" for="wc-hair" data-i18n="l_hair">HAIR</label><select class="wz-in" id="wc-hair" data-to="cp.hairstyle" data-dl="hair"></select></div>
+        <div><label class="wz-lab" for="wc-affect" data-i18n="l_affect">AFFECTATIONS</label><select class="wz-in" id="wc-affect" data-to="cp.affect" data-dl="affect"></select></div>
+        <div><label class="wz-lab" for="wc-ethnic" data-i18n="l_ethnic">ETHNICITY</label><select class="wz-in" id="wc-ethnic" data-to="cp.ethnic" data-dl="ethnic"></select></div>
+        <div><label class="wz-lab" for="wc-lang" data-i18n="l_lang">LANGUAGE</label><select class="wz-in" id="wc-lang" data-to="cp.lang" data-dl="lang"></select></div>
+        <div><label class="wz-lab" for="wc-traits" data-i18n="l_traits">PERSONALITY TRAITS</label><select class="wz-in" id="wc-traits" data-to="cp.traits" data-dl="traits"></select></div>
+        <div><label class="wz-lab" for="wc-valperson" data-i18n="l_valperson">VALUED PERSON</label><select class="wz-in" id="wc-valperson" data-to="cp.valperson" data-dl="valperson"></select></div>
+        <div><label class="wz-lab" for="wc-valmost" data-i18n="l_valmost">VALUE MOST</label><select class="wz-in" id="wc-valmost" data-to="cp.valmost" data-dl="valmost"></select></div>
+        <div><label class="wz-lab" for="wc-feel" data-i18n="l_feel">FEEL ABOUT PEOPLE</label><select class="wz-in" id="wc-feel" data-to="cp.feel" data-dl="feel"></select></div>
+        <div><label class="wz-lab" for="wc-valpos" data-i18n="l_valpos">VALUED POSSESSION</label><select class="wz-in" id="wc-valpos" data-to="cp.valpos" data-dl="valpos"></select></div>
+      </div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-c1" data-i18n="back">Back</button><button type="button" class="wz-btn primary" data-go="wz-c3" data-i18n="next">Next</button></div>
+    </section>
+
+    <section class="wz-screen" id="wz-c3" data-sys="cp" aria-labelledby="wz-c3-h">
+      <div class="wz-steps" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="done"></i></div>
+      <p class="wz-kicker" data-i18n="s3_k">STEP 3 OF 3</p>
+      <h1 id="wz-c3-h" data-i18n="s3_h">Set your attributes</h1>
+      <p class="wz-tip" data-i18n="c3_p">Your Game Master will tell you how to get these numbers (rolling 1d10 for each stat is the quick method). Run, Leap, Lift, Save, BTM and Humanity are calculated from them.</p>
+      <div class="wz-rollall">
+        <button type="button" class="wz-mini" id="wz-crollall"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="5.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="10.5" r="1.1" fill="currentColor"/></svg><span data-i18n="crall">Roll all nine (1d10 each)</span></button>
+        <p class="wz-note" data-i18n="crnote">You can also type your own numbers (1 to 10).</p>
+      </div>
+      <div class="wz-attrs" id="wz-cattrs"></div>
+      <div class="wz-actions"><button type="button" class="wz-btn" data-go="wz-c2" data-i18n="back">Back</button><button type="button" class="wz-btn primary" id="wz-cfinish" data-i18n="finish">Finish and open my sheet</button></div>
+    </section>
+
+
+  </div>
+</div>
+
+
+<div class="bar" role="toolbar" aria-label="Sheet tools">
+  <button id="btn-print" type="button">Print</button>
+  <button id="btn-export" type="button">Export file</button>
+  <button id="btn-import" type="button">Import file</button>
+  <button id="btn-clear" type="button">Clear sheet</button>
+  <input id="file-import" type="file" accept="application/json,.json" hidden>
+  <span class="saved" id="saved" aria-live="polite"></span>
+  <span class="hint">Click a circle once for proficiency, twice for expertise.</span>
+</div>
+
+<main id="sheet"></main>
+<main id="sheet-cp" class="cp"></main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- data ---------- */
+  const ABS = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+  const ABN = { STR: 'STRENGTH', DEX: 'DEXTERITY', CON: 'CONSTITUTION', INT: 'INTELLIGENCE', WIS: 'WISDOM', CHA: 'CHARISMA' };
+  const ABT = { STR: 'Strength', DEX: 'Dexterity', CON: 'Constitution', INT: 'Intelligence', WIS: 'Wisdom', CHA: 'Charisma' };
+  const SKILLS = [['Acrobatics','DEX'],['Animal Handling','WIS'],['Arcana','INT'],['Athletics','STR'],['Deception','CHA'],['History','INT'],['Insight','WIS'],['Intimidation','CHA'],['Investigation','INT'],['Medicine','WIS'],['Nature','INT'],['Perception','WIS'],['Performance','CHA'],['Persuasion','CHA'],['Religion','INT'],['Sleight of Hand','DEX'],['Stealth','DEX'],['Survival','WIS']];
+  const S = s => s.split('|');
+  const RACES = S('Aarakocra|Aasimar|Bugbear|Centaur|Changeling|Custom Lineage|Dragonborn|Dwarf|Elf|Fairy|Firbolg|Genasi|Gith|Gnome|Goblin|Goliath|Half-Elf|Half-Orc|Halfling|Harengon|Hobgoblin|Human|Kalashtar|Kenku|Kobold|Leonin|Lizardfolk|Loxodon|Minotaur|Orc|Owlin|Satyr|Shifter|Simic Hybrid|Tabaxi|Tiefling|Tortle|Triton|Vedalken|Warforged|Yuan-ti Pureblood');
+  const CLASSES = S('Artificer|Barbarian|Bard|Cleric|Druid|Fighter|Monk|Paladin|Ranger|Rogue|Sorcerer|Warlock|Wizard');
+  const ALIGNS = S('Lawful Good|Neutral Good|Chaotic Good|Lawful Neutral|True Neutral|Chaotic Neutral|Lawful Evil|Neutral Evil|Chaotic Evil|Unaligned');
+  const BACKGROUNDS = S('Acolyte|Criminal|Folk Hero|Noble|Sage|Soldier');
+  /* SRD 5.1 spells, by level 0-9 */
+  const SPELLS = [
+    S("Acid Splash|Chill Touch|Dancing Lights|Druidcraft|Eldritch Blast|Fire Bolt|Guidance|Light|Mage Hand|Mending|Message|Minor Illusion|Poison Spray|Prestidigitation|Produce Flame|Ray of Frost|Resistance|Sacred Flame|Shillelagh|Shocking Grasp|Spare the Dying|Thaumaturgy|True Strike|Vicious Mockery"),
+    S("Alarm|Animal Friendship|Bane|Bless|Burning Hands|Charm Person|Color Spray|Command|Comprehend Languages|Create or Destroy Water|Cure Wounds|Detect Evil and Good|Detect Magic|Detect Poison and Disease|Disguise Self|Divine Favor|Entangle|Expeditious Retreat|Faerie Fire|False Life|Feather Fall|Find Familiar|Floating Disk|Fog Cloud|Goodberry|Grease|Guiding Bolt|Healing Word|Hellish Rebuke|Heroism|Hideous Laughter|Hunter's Mark|Identify|Illusory Script|Inflict Wounds|Jump|Longstrider|Mage Armor|Magic Missile|Protection from Evil and Good|Purify Food and Drink|Sanctuary|Shield|Shield of Faith|Silent Image|Sleep|Speak with Animals|Thunderwave|Unseen Servant"),
+    S("Acid Arrow|Aid|Alter Self|Animal Messenger|Arcane Lock|Arcanist's Magic Aura|Augury|Barkskin|Blindness/Deafness|Blur|Branding Smite|Calm Emotions|Continual Flame|Darkness|Darkvision|Detect Thoughts|Enhance Ability|Enlarge/Reduce|Enthrall|Find Steed|Find Traps|Flame Blade|Flaming Sphere|Gentle Repose|Gust of Wind|Heat Metal|Hold Person|Invisibility|Knock|Lesser Restoration|Levitate|Locate Animals or Plants|Locate Object|Magic Mouth|Magic Weapon|Mirror Image|Misty Step|Moonbeam|Pass without Trace|Prayer of Healing|Protection from Poison|Ray of Enfeeblement|Rope Trick|Scorching Ray|See Invisibility|Shatter|Silence|Spider Climb|Spike Growth|Spiritual Weapon|Suggestion|Warding Bond|Web|Zone of Truth"),
+    S("Animate Dead|Beacon of Hope|Bestow Curse|Blink|Call Lightning|Clairvoyance|Conjure Animals|Counterspell|Create Food and Water|Daylight|Dispel Magic|Fear|Fireball|Fly|Gaseous Form|Glyph of Warding|Haste|Hypnotic Pattern|Lightning Bolt|Magic Circle|Major Image|Mass Healing Word|Meld into Stone|Nondetection|Phantom Steed|Plant Growth|Protection from Energy|Remove Curse|Revivify|Sending|Sleet Storm|Slow|Speak with Dead|Speak with Plants|Spirit Guardians|Stinking Cloud|Tiny Hut|Tongues|Vampiric Touch|Water Breathing|Water Walk|Wind Wall"),
+    S("Arcane Eye|Banishment|Black Tentacles|Blight|Compulsion|Confusion|Conjure Minor Elementals|Conjure Woodland Beings|Control Water|Death Ward|Dimension Door|Divination|Dominate Beast|Fabricate|Faithful Hound|Fire Shield|Freedom of Movement|Giant Insect|Greater Invisibility|Guardian of Faith|Hallucinatory Terrain|Ice Storm|Locate Creature|Phantasmal Killer|Polymorph|Private Sanctum|Resilient Sphere|Secret Chest|Stone Shape|Stoneskin|Wall of Fire"),
+    S("Animate Objects|Antilife Shell|Arcane Hand|Awaken|Cloudkill|Commune|Commune with Nature|Cone of Cold|Conjure Elemental|Contact Other Plane|Contagion|Creation|Dispel Evil and Good|Dominate Person|Dream|Flame Strike|Geas|Greater Restoration|Hallow|Hold Monster|Insect Plague|Legend Lore|Mass Cure Wounds|Mislead|Modify Memory|Passwall|Planar Binding|Raise Dead|Reincarnate|Scrying|Seeming|Telekinesis|Telepathic Bond|Teleportation Circle|Tree Stride|Wall of Force|Wall of Stone"),
+    S("Blade Barrier|Chain Lightning|Circle of Death|Conjure Fey|Contingency|Create Undead|Disintegrate|Eyebite|Find the Path|Flesh to Stone|Forbiddance|Freezing Sphere|Globe of Invulnerability|Guards and Wards|Harm|Heal|Heroes' Feast|Instant Summons|Irresistible Dance|Magic Jar|Mass Suggestion|Move Earth|Planar Ally|Programmed Illusion|Sunbeam|Transport via Plants|True Seeing|Wall of Ice|Wall of Thorns|Wind Walk|Word of Recall"),
+    S("Arcane Sword|Conjure Celestial|Delayed Blast Fireball|Divine Word|Etherealness|Finger of Death|Fire Storm|Forcecage|Magnificent Mansion|Mirage Arcane|Plane Shift|Prismatic Spray|Project Image|Regenerate|Resurrection|Reverse Gravity|Sequester|Simulacrum|Symbol|Teleport"),
+    S("Animal Shapes|Antimagic Field|Antipathy/Sympathy|Clone|Control Weather|Demiplane|Dominate Monster|Earthquake|Feeblemind|Glibness|Holy Aura|Incendiary Cloud|Maze|Mind Blank|Power Word Stun|Sunburst"),
+    S("Astral Projection|Foresight|Gate|Imprisonment|Mass Heal|Meteor Swarm|Power Word Kill|Prismatic Wall|Shapechange|Storm of Vengeance|Time Stop|True Polymorph|True Resurrection|Weird|Wish")
+  ];
+
+  /* ---------- tiny DOM helpers ---------- */
+  const F = {};            // id -> field element (saved)
+  const OUT = {};          // id -> computed output element
+  const root = document.getElementById('sheet');
+
+  function mk(parent, cls, x, y, w, h, css) {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + (w != null ? 'width:' + w + 'px;' : '') + (h != null ? 'height:' + h + 'px;' : '') + (css || '');
+    parent.appendChild(d);
+    return d;
+  }
+  const box = (p, x, y, w, h, r, extra) => mk(p, 'box', x, y, w, h, 'border-radius:' + (r == null ? 8 : r) + 'px;' + (extra || ''));
+  function txt(p, s, x, y, css, w) {
+    const d = mk(p, 't' + (w ? ' c' : ''), x, y, w || null, null, css || '');
+    d.textContent = s; return d;
+  }
+  const bl = (b, s) => { const d = document.createElement('div'); d.className = 'bl'; d.textContent = s; b.appendChild(d); };
+  const rule = (p, x, y, w, mid) => mk(p, 'rule' + (mid ? ' mid' : ''), x, y, w, null);
+
+  function field(el, id, label, x, y, w, h, o) {
+    o = o || {};
+    el.className = 'f' + (o.cls ? ' ' + o.cls : '');
+    el.dataset.save = id;
+    el.setAttribute('aria-label', label);
+    el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;font-size:' + (o.size || 10) + 'px;text-align:' + (o.align || 'left') + ';font-weight:' + (o.weight || 400) + ';';
+    if (o.ph) el.placeholder = o.ph;
+    F[id] = el;
+    return el;
+  }
+  function inp(p, id, label, x, y, w, h, o) {
+    o = o || {};
+    const e = document.createElement(o.multi ? 'textarea' : 'input');
+    if (!o.multi) e.type = o.type || 'text';
+    e.spellcheck = false; e.autocomplete = 'off';
+    if (o.min != null) e.min = o.min; if (o.max != null) e.max = o.max;
+    field(e, id, label, x, y, w, h, o);
+    p.appendChild(e); return e;
+  }
+  function sel(p, id, label, x, y, w, h, options, placeholder, o) {
+    o = o || {};
+    const e = document.createElement('select');
+    const first = document.createElement('option'); first.value = ''; first.textContent = placeholder; e.appendChild(first);
+    options.forEach(v => { const op = document.createElement('option'); op.value = v; op.textContent = v; e.appendChild(op); });
+    field(e, id, label, x, y, w, h, o);
+    p.appendChild(e); return e;
+  }
+  function tick(p, id, label, x, y, d, max) {
+    const e = document.createElement('div');
+    e.className = 'tick'; e.setAttribute('role', 'checkbox'); e.tabIndex = 0;
+    e.setAttribute('aria-label', label); e.setAttribute('aria-checked', 'false');
+    e.dataset.s = '0'; e.dataset.max = String(max); e.dataset.save = id;
+    e.style.width = d + 'px'; e.style.height = d + 'px';
+    if (x != null) { e.style.left = x + 'px'; e.style.top = y + 'px'; }
+    F[id] = e; p.appendChild(e); return e;
+  }
+  function page(name) {
+    const s = document.createElement('section');
+    s.className = 'page'; s.setAttribute('aria-label', name);
+    root.appendChild(s); return s;
+  }
+  function title(p, s) { txt(p, s, 24, 14, 'font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em'); }
+
+  /* =====================================================
+     PAGE 1
+     ===================================================== */
+  const P1 = page('Page 1: Character sheet');
+  const T0 = 128;
+  title(P1, 'ADVENTURER’S CHARACTER SHEET');
+  box(P1, 24, 44, 306, 68, 8);
+  inp(P1, 'p1.name', 'Character name', 34, 50, 286, 36, { size: 18, weight: 500 });
+  txt(P1, 'CHARACTER NAME', 36, 92, 'font-size:8.5px;letter-spacing:.04em');
+
+  box(P1, 346, 28, 474, 84, 10);
+  const cols = [362, 517, 672];
+  [['CLASS & LEVEL', 'BACKGROUND', 'PLAYER NAME'], ['RACE', 'ALIGNMENT', 'EXPERIENCE POINTS']].forEach((row, ri) => {
+    row.forEach((lab, ci) => {
+      const ly = ri ? 88 : 56;
+      rule(P1, cols[ci], ly, 138, true);
+      txt(P1, lab, cols[ci], ly + 4, 'font-size:8px;letter-spacing:.04em');
+    });
+  });
+  sel(P1, 'p1.class', 'Class', 362, 38, 90, 16, CLASSES, 'Select class', { cls: 'mid' });
+  inp(P1, 'p1.level', 'Level (for several classes, type e.g. 3 / 2)', 456, 38, 44, 16, { ph: 'Lv 1' });
+  sel(P1, 'p1.background', 'Background', 517, 38, 138, 16, BACKGROUNDS, 'Select background', { cls: 'mid' });
+  inp(P1, 'p1.player', 'Player name', 672, 38, 138, 16);
+  sel(P1, 'p1.race', 'Race', 362, 70, 138, 16, RACES, 'Select race', { cls: 'mid' });
+  sel(P1, 'p1.alignment', 'Alignment', 517, 70, 138, 16, ALIGNS, 'Select alignment', { cls: 'mid' });
+  inp(P1, 'p1.xp', 'Experience points', 672, 70, 138, 16);
+
+  /* left panel */
+  mk(P1, 'panel', 24, T0, 280, 596, 'border-radius:16px');
+  ABS.forEach((a, i) => {
+    const b = box(P1, 34, T0 + 8 + i * 97.8, 90, 90, 14);
+    const l = txt(b, ABN[a], 0, 7, 'font-size:8px;font-weight:700;letter-spacing:.06em', 90);
+    const m = document.createElement('div'); m.className = 'mod'; m.textContent = '+0'; b.appendChild(m); OUT['mod.' + a] = m;
+    const oval = document.createElement('div'); oval.className = 'box thin';
+    oval.style.cssText = 'left:21px;top:61px;width:46px;height:22px;border-radius:50%;';
+    b.appendChild(oval);
+    inp(oval, 'p1.score.' + a, ABT[a] + ' score', 0, 0, 43, 19, { type: 'number', min: 1, max: 30, size: 11, weight: 500, align: 'center', ph: '10' });
+  });
+  box(P1, 134, T0 + 8, 160, 28, 8);
+  tick(P1, 'p1.inspiration', 'Inspiration', 142, T0 + 14, 16, 1);
+  txt(P1, 'INSPIRATION', 168, T0 + 17, 'font-size:8px;font-weight:700;letter-spacing:.06em');
+  box(P1, 134, T0 + 44, 160, 28, 8);
+  const pbBox = box(P1, 140, T0 + 48, 34, 20, 10, 'border-width:1.2px');
+  OUT.prof = txt(pbBox, '+2', 0, 2, 'font-size:10px;font-weight:500', 31);
+  txt(P1, 'PROFICIENCY BONUS', 182, T0 + 53, 'font-size:7.5px;font-weight:700;letter-spacing:.06em');
+
+  const saves = box(P1, 134, T0 + 80, 160, 140, 8); bl(saves, 'SAVING THROWS');
+  const skills = box(P1, 134, T0 + 228, 160, 360, 8); bl(skills, 'SKILLS');
+  const ROWS = [];
+  function row(x, y, id, label, name, ab, abText) {
+    const r = mk(P1, 'row', x, y, null, null);
+    tick(r, id, label + ' proficiency', null, null, 10, 2);
+    const v = document.createElement('span'); v.className = 'val'; v.textContent = '+0'; r.appendChild(v);
+    const n = document.createElement('span'); n.textContent = name; r.appendChild(n);
+    if (abText) { const a = document.createElement('span'); a.className = 'ab'; a.textContent = abText; r.appendChild(a); }
+    ROWS.push({ id, ab, val: v, name });
+  }
+  ABS.forEach((a, i) => row(142, T0 + 88 + i * 18.5, 'p1.save.' + a, ABT[a] + ' saving throw', ABT[a], a, ''));
+  SKILLS.forEach((s, i) => row(142, T0 + 236 + i * 18.6, 'p1.skill.' + s[0], s[0], s[0], s[1], '(' + s[1][0] + s[1].slice(1).toLowerCase() + ')'));
+
+  box(P1, 24, T0 + 606, 280, 30, 15);
+  const pw = box(P1, 30, T0 + 611, 36, 20, 10, 'border-width:1.2px');
+  OUT.passive = txt(pw, '10', 0, 2, 'font-size:10px;font-weight:500', 33);
+  txt(P1, 'PASSIVE WISDOM (PERCEPTION)', 78, T0 + 614, 'font-size:7.5px;font-weight:700;letter-spacing:.06em');
+  const op = box(P1, 24, T0 + 644, 280, 288, 8); bl(op, 'OTHER PROFICIENCIES & LANGUAGES');
+  inp(P1, 'p1.otherProf', 'Other proficiencies and languages', 32, T0 + 652, 264, 254, { multi: true });
+
+  /* middle panel */
+  mk(P1, 'panel', 312, T0, 284, 396, 'border-radius:16px');
+  const ac = box(P1, 320, T0 + 8, 84, 66, 16); bl(ac, 'ARMOR CLASS');
+  inp(P1, 'p1.ac', 'Armor class', 324, T0 + 16, 76, 36, { size: 22, weight: 500, align: 'center' });
+  const ini = box(P1, 412, T0 + 8, 84, 66, 16); bl(ini, 'INITIATIVE');
+  OUT.init = txt(P1, '+0', 412, T0 + 20, 'font-size:22px;font-weight:500;line-height:1.35', 84); OUT.init.classList.add('c');
+  const spd = box(P1, 504, T0 + 8, 84, 66, 16); bl(spd, 'SPEED');
+  inp(P1, 'p1.speed', 'Speed', 508, T0 + 16, 76, 36, { size: 22, weight: 500, align: 'center' });
+  const hp = box(P1, 320, T0 + 82, 268, 92, 10); bl(hp, 'CURRENT HIT POINTS');
+  txt(P1, 'Hit Point Maximum', 330, T0 + 91, 'font-size:7.5px;color:var(--mid)');
+  rule(P1, 420, T0 + 100, 160, true);
+  inp(P1, 'p1.hpMax', 'Hit point maximum', 424, T0 + 86, 152, 14, { size: 9 });
+  inp(P1, 'p1.hp', 'Current hit points', 328, T0 + 106, 252, 46, { size: 26, weight: 500, align: 'center' });
+  const th = box(P1, 320, T0 + 182, 268, 76, 10); bl(th, 'TEMPORARY HIT POINTS');
+  inp(P1, 'p1.temp', 'Temporary hit points', 328, T0 + 190, 252, 46, { size: 26, weight: 500, align: 'center' });
+  const hd = box(P1, 320, T0 + 266, 128, 122, 10); bl(hd, 'HIT DICE');
+  txt(P1, 'Total', 330, T0 + 275, 'font-size:7.5px;color:var(--mid)');
+  rule(P1, 356, T0 + 284, 84, true);
+  inp(P1, 'p1.hdTotal', 'Hit dice total', 358, T0 + 270, 80, 14, { size: 9 });
+  inp(P1, 'p1.hd', 'Hit dice', 328, T0 + 292, 112, 72, { size: 16, align: 'center' });
+  const ds = box(P1, 456, T0 + 266, 132, 122, 10); bl(ds, 'DEATH SAVES');
+  txt(P1, 'SUCCESSES', 464, T0 + 294, 'font-size:6.5px;letter-spacing:.04em');
+  txt(P1, 'FAILURES', 464, T0 + 324, 'font-size:6.5px;letter-spacing:.04em');
+  [0, 1, 2].forEach(i => {
+    tick(P1, 'p1.deathS' + i, 'Death save success ' + (i + 1), 530 + i * 20, T0 + 291, 16, 1);
+    tick(P1, 'p1.deathF' + i, 'Death save failure ' + (i + 1), 530 + i * 20, T0 + 321, 16, 1);
+  });
+
+  const at = box(P1, 312, T0 + 408, 284, 292, 10); bl(at, 'ATTACKS & SPELLCASTING');
+  txt(P1, 'NAME', 322, T0 + 417, 'font-size:6.5px;color:var(--mid);letter-spacing:.04em');
+  txt(P1, 'ATK BONUS', 452, T0 + 417, 'font-size:6.5px;color:var(--mid);letter-spacing:.04em');
+  txt(P1, 'DAMAGE/TYPE', 518, T0 + 417, 'font-size:6.5px;color:var(--mid);letter-spacing:.04em');
+  for (let i = 0; i < 7; i++) {
+    const y = T0 + 432 + i * 34;
+    mk(P1, 'soft', 320, y, 124, 26, 'border-radius:6px');
+    mk(P1, 'soft', 452, y, 56, 26, 'border-radius:6px');
+    mk(P1, 'soft', 516, y, 72, 26, 'border-radius:6px');
+    inp(P1, 'p1.atk' + i + '.name', 'Attack ' + (i + 1) + ' name', 326, y + 4, 112, 18);
+    inp(P1, 'p1.atk' + i + '.bonus', 'Attack ' + (i + 1) + ' bonus', 454, y + 4, 52, 18, { align: 'center' });
+    inp(P1, 'p1.atk' + i + '.dmg', 'Attack ' + (i + 1) + ' damage and type', 518, y + 4, 68, 18, { size: 9, align: 'center' });
+  }
+  const eq = box(P1, 312, T0 + 708, 284, 224, 10); bl(eq, 'EQUIPMENT');
+  ['CP', 'SP', 'EP', 'GP', 'PP'].forEach((c, i) => {
+    const y = T0 + 720 + i * 38;
+    txt(P1, c, 322, y + 9, 'font-size:8px;font-weight:700;color:var(--mid)');
+    box(P1, 344, y, 56, 28, 10, 'border-width:1.2px');
+    inp(P1, 'p1.coin.' + c, c + ' coins', 346, y + 3, 52, 22, { size: 11, align: 'center' });
+  });
+  inp(P1, 'p1.equipment', 'Equipment', 410, T0 + 718, 178, 196, { multi: true });
+
+  /* right panel */
+  mk(P1, 'panel', 608, T0, 212, 396, 'border-radius:16px');
+  [['PERSONALITY TRAITS', 'traits'], ['IDEALS', 'ideals'], ['BONDS', 'bonds'], ['FLAWS', 'flaws']].forEach((p, i) => {
+    const b = box(P1, 616, T0 + 8 + i * 96, 196, 88, 10); bl(b, p[0]);
+    inp(P1, 'p1.' + p[1], p[0].toLowerCase(), 624, T0 + 14 + i * 96, 180, 60, { multi: true, size: 9 });
+  });
+  const ft = box(P1, 608, T0 + 408, 212, 524, 10); bl(ft, 'FEATURES & TRAITS');
+  inp(P1, 'p1.features', 'Features and traits', 616, T0 + 416, 196, 490, { multi: true });
+  txt(P1, 'Template inspired by the 5th-edition character sheet layout.', 24, 1072, 'font-size:7px;color:var(--mid)');
+
+  /* =====================================================
+     PAGE 2
+     ===================================================== */
+  const P2 = page('Page 2: Details and backstory');
+  title(P2, 'CHARACTER DETAILS');
+  box(P2, 24, 44, 306, 68, 8);
+  inp(P2, 'p2.name', 'Character name', 34, 50, 286, 36, { size: 18, weight: 500 });
+  txt(P2, 'CHARACTER NAME', 36, 92, 'font-size:8.5px;letter-spacing:.04em');
+  box(P2, 346, 28, 474, 84, 10);
+  [['AGE', 'HEIGHT', 'WEIGHT'], ['EYES', 'SKIN', 'HAIR']].forEach((row, ri) => row.forEach((lab, ci) => {
+    const ly = ri ? 88 : 56;
+    rule(P2, cols[ci], ly, 138, true);
+    txt(P2, lab, cols[ci], ly + 4, 'font-size:8px;letter-spacing:.04em');
+    inp(P2, 'p2.' + lab.toLowerCase(), lab.charAt(0) + lab.slice(1).toLowerCase(), cols[ci], ly - 18, 138, 16);
+  }));
+  const ap = box(P2, 24, 128, 280, 420, 10); bl(ap, 'CHARACTER APPEARANCE');
+  inp(P2, 'p2.appearance', 'Character appearance', 32, 136, 264, 386, { multi: true });
+  const al = box(P2, 316, 128, 504, 420, 10); bl(al, 'ALLIES & ORGANIZATIONS');
+  inp(P2, 'p2.allies', 'Allies and organizations', 324, 136, 266, 386, { multi: true });
+  mk(P2, 'panel', 598, 138, 214, 236, 'border-radius:12px');
+  box(P2, 606, 146, 198, 190, 4);
+  txt(P2, 'NAME', 614, 152, 'font-size:6.5px;color:var(--mid);letter-spacing:.04em');
+  mk(P2, 'soft', 614, 164, 182, 22, 'border-radius:5px');
+  inp(P2, 'p2.orgName', 'Organization name', 618, 166, 174, 18);
+  txt(P2, 'SYMBOL', 598, 350, 'font-size:7.5px;font-weight:700;color:var(--mid);letter-spacing:.06em', 214);
+  const bs = box(P2, 24, 560, 280, 500, 10); bl(bs, 'CHARACTER BACKSTORY');
+  inp(P2, 'p2.backstory', 'Character backstory', 32, 568, 264, 466, { multi: true });
+  const af = box(P2, 316, 560, 504, 290, 10); bl(af, 'ADDITIONAL FEATURES & TRAITS');
+  inp(P2, 'p2.extra', 'Additional features and traits', 324, 568, 488, 256, { multi: true });
+  const tr = box(P2, 316, 862, 504, 198, 10); bl(tr, 'TREASURE');
+  inp(P2, 'p2.treasure', 'Treasure', 324, 870, 488, 164, { multi: true });
+
+  /* =====================================================
+     PAGE 3
+     ===================================================== */
+  const P3 = page('Page 3: Spellcasting');
+  title(P3, 'SPELLCASTING');
+  box(P3, 24, 44, 270, 68, 8);
+  inp(P3, 'p3.class', 'Spellcasting class', 34, 50, 250, 36, { size: 16, weight: 500 });
+  txt(P3, 'SPELLCASTING CLASS', 36, 92, 'font-size:8.5px;letter-spacing:.04em');
+  mk(P3, 'panel', 312, 28, 508, 84, 'border-radius:10px;border:1.5px solid var(--ink)');
+  [['SPELLCASTING ABILITY', 330], ['SPELL SAVE DC', 500], ['SPELL ATTACK BONUS', 670]].forEach(p => {
+    box(P3, p[1], 38, 140, 34, 12);
+    txt(P3, p[0], p[1], 80, 'font-size:7.5px;font-weight:700;letter-spacing:.05em', 140);
+  });
+  sel(P3, 'p3.ability', 'Spellcasting ability', 336, 44, 128, 22, ABS.map(a => a), 'Select', { size: 15, weight: 500, align: 'center', cls: 'mid' });
+  OUT.dc = txt(P3, '–', 500, 44, 'font-size:15px;font-weight:500;line-height:1.5', 140); OUT.dc.classList.add('c');
+  OUT.atk = txt(P3, '–', 670, 44, 'font-size:15px;font-weight:500;line-height:1.5', 140); OUT.atk.classList.add('c');
+
+  const colX = [24, 294, 564];
+  const plan = [[[0, 8], [1, 12], [2, 12]], [[3, 12], [4, 12], [5, 9]], [[6, 9], [7, 9], [8, 7], [9, 7]]];
+  const ends = [];
+  plan.forEach((c, ci) => {
+    let y = 130; const x = colX[ci];
+    c.forEach(lv => {
+      const n = lv[0], lines = lv[1];
+      if (n === 0) {
+        box(P3, x + 34, y + 4, 222, 28, 12);
+        txt(P3, 'CANTRIPS', x + 34, y + 12, 'font-size:8px;font-weight:700;letter-spacing:.08em', 222);
+      } else {
+        txt(P3, 'SLOTS TOTAL', x + 38, y, 'font-size:6px;color:var(--mid);letter-spacing:.04em');
+        txt(P3, 'SLOTS EXPENDED', x + 108, y, 'font-size:6px;color:var(--mid);letter-spacing:.04em');
+        box(P3, x + 34, y + 9, 62, 24, 10, 'border-width:1.2px');
+        box(P3, x + 104, y + 9, 152, 24, 10, 'border-width:1.2px');
+        inp(P3, 'p3.l' + n + '.total', 'Level ' + n + ' slots total', x + 38, y + 12, 54, 18, { size: 11, weight: 500, align: 'center' });
+        inp(P3, 'p3.l' + n + '.spent', 'Level ' + n + ' slots expended', x + 112, y + 12, 136, 18, { size: 11 });
+      }
+      const bd = box(P3, x, y + 3, 28, 30, 8, 'background:var(--panel)');
+      txt(P3, String(n), x, y + 10, 'font-size:14px;font-weight:700', 28);
+      for (let i = 0; i < lines; i++) {
+        const ly = y + 36 + i * 24;
+        const opts = SPELLS[n];
+        if (n === 0) {
+          rule(P3, x, ly + 22, 256);
+          sel(P3, 'p3.l0.s' + i, 'Cantrip ' + (i + 1), x + 2, ly + 4, 252, 16, opts, 'Select spell', { size: 9, cls: 'sp' });
+        } else {
+          tick(P3, 'p3.l' + n + '.p' + i, 'Level ' + n + ' spell ' + (i + 1) + ' prepared', x, ly + 8, 10, 1);
+          rule(P3, x + 16, ly + 22, 240);
+          sel(P3, 'p3.l' + n + '.s' + i, 'Level ' + n + ' spell ' + (i + 1), x + 18, ly + 4, 236, 16, opts, 'Select spell', { size: 9, cls: 'sp' });
+        }
+      }
+      y += 36 + lines * 24 + 6;
+    });
+    ends.push(y);
+  });
+  ends.forEach((e, ci) => mk(P3, 't', colX[ci] - 6, 122, 268, e - 122, 'border:1px solid var(--panel-line);border-radius:12px;pointer-events:none'));
+
+  /* =====================================================
+     CALCULATIONS
+     ===================================================== */
+  /* =====================================================
+     CYBERPUNK 2020 SHEET (layout based on the official printable sheet)
+     ===================================================== */
+  let system = 'dnd';
+  function setSys(s) { system = s; document.body.classList.toggle('sys-cp', s === 'cp'); try { localStorage.setItem('rpg-system', s); } catch (e) {} }
+  window.__setSys = setSys;
+  const CP = document.getElementById('sheet-cp');
+  const CPS = ['INT', 'REF', 'TECH', 'COOL', 'ATTR', 'LUCK', 'MA', 'BODY', 'EMP'];
+  const STATNAME = { INT: 'Intelligence', REF: 'Reflexes', TECH: 'Technical Ability', COOL: 'Cool', ATTR: 'Attractiveness', LUCK: 'Luck', MA: 'Movement Allowance', BODY: 'Body Type', EMP: 'Empathy' };
+  const ROLES = S('Solo|Rocker|Netrunner|Media|Nomad|Fixer|Cop|Corp|Techie|Medtech');
+  const ROLE_SA = { Solo: 'Combat Sense', Rocker: 'Charismatic Leadership', Netrunner: 'Interface', Media: 'Credibility', Nomad: 'Family', Fixer: 'Streetdeal', Cop: 'Authority', Corp: 'Resources', Techie: 'Jury Rig', Medtech: 'Medical Tech' };
+  const LP = {
+    clothes: S('Biker leathers|Blue jeans and T-shirts|Corporate suits|Jumpsuits|Miniskirts|High fashion|Cammos|Normal clothes|Nomad leathers|Asia Pop'),
+    hair: S('Mohawk|Long and ratty|Short and spiked|Wild and all over|Bald|Striped|Wild colors|Neat|Short and curly|Long and straight'),
+    affect: S('Tattoos|Mirrorshades|Ritual scars|Spiked gloves|Nose rings|Tongue or other piercings|Strange fingernail implants|Spiked heels or boots|Weird contact lenses|Fingerless gloves'),
+    ethnic: S('Anglo-American|African|Japanese/Korean|Central European/Soviet|Pacific Islander|Chinese/Southeast Asian|Black American|Hispanic American|Central/South American|European'),
+    lang: S('English|Spanish|Japanese|Chinese|Korean|Russian|Arabic|French|German|Portuguese|Swahili|Hindi|Polish|Vietnamese'),
+    traits: S('Shy and secretive|Rebellious, antisocial, violent|Arrogant, proud and aloof|Moody, rash and headstrong|Picky, fussy and nervous|Stable and serious|Silly and fluffheaded|Sneaky and deceptive|Intellectual and detached|Friendly and outgoing'),
+    valperson: S('Parent|Brother or sister|Lover|Friend|Yourself|A pet|Mentor|Public figure|A personal hero|No one'),
+    valmost: S('Money|Honor|Your word|Honesty|Knowledge|Vengeance|Love|Power|Having a good time|Friendship'),
+    feel: S('I neither like nor dislike people|I stay detached|I hate people|People are tools|Every person is a valuable individual|People are obstacles|People are untrustworthy|Kill them all|People are wonderful|I love people'),
+    valpos: S('A weapon|A tool|A piece of clothing|A photograph|A book or diary|A recording|A musical instrument|A piece of jewelry|A toy|A letter'),
+    cyber: S('Neural Link|Interface Plugs|Cybereye|Cyberaudio|Cyberarm|Cyberleg|Skinweave|Subdermal Armor|Smartgun Link|Kerenzikov|Sandevistan|Muscle and Bone Lace|Boosterware|Cyberoptic Targeting Scope|Chipware Socket')
+  };
+  const FAMRANK = S('Corporate Executive|Corporate Manager|Corporate Technician|Nomad Pack|Pirate Fleet|Gang Family|Crime Lord|Combat Zone Poor|Urban Homeless|Arcology Family');
+  const CPSK = [
+    ['SPECIAL ABILITIES', null, 'Authority|Charismatic Leadership|Combat Sense|Credibility|Family|Interface|Jury Rig|Medical Tech|Resources|Streetdeal'],
+    ['ATTR', 'ATTR', 'Personal Grooming|Wardrobe & Style'],
+    ['BODY', 'BODY', 'Endurance|Strength Feat|Swimming'],
+    ['COOL/WILL', 'COOL', 'Interrogation|Intimidate|Oratory|Resist Torture/Drugs|Streetwise'],
+    ['EMPATHY', 'EMP', 'Human Perception|Interview|Leadership|Seduction|Social|Persuasion & Fast Talk|Perform'],
+    ['INT', 'INT', 'Accounting|Anthropology|Awareness/Notice|Biology|Botany|Chemistry|Composition|Diagnose Illness|Education & Gen.Know|Expert|Gamble|Geology|Hide/Evade|History|Language|Language|Language|Library Search|Mathematics|Physics|Programming|Shadow/Track|Stock Market|System Knowledge|Teaching|Wilderness Survival|Zoology'],
+    ['REF', 'REF', 'Archery|Athletics|Brawling|Dance|Dodge & Escape|Driving|Fencing|Handgun|Heavy Weapons|Martial Art|Martial Art|Martial Art|Melee|Motorcycle|Operate Hvy. Machinery|Pilot (Gyro)|Pilot (Fixed Wing)|Pilot (Dirigible)|Pilot (Vect.Thrust Vehicle)|Rifle|Stealth|Submachinegun'],
+    ['TECH', 'TECH', 'Aero Tech|AV Tech|Basic Tech|Cryotank Operation|Cyberdeck Design|CyberTech|Demolitions|Disguise|Electronics|Elect. Security|First Aid|Forgery|Gyro Tech|Paint or Draw|Photo & Film|Pharmaceuticals|Pick Lock|Pick Pocket|Play Instrument|Weaponsmith']
+  ];
+  const WOUNDS = ['LIGHT', 'SERIOUS', 'CRITICAL', 'MORTAL 0', 'MORTAL 1', 'MORTAL 2', 'MORTAL 3', 'MORTAL 4', 'MORTAL 5', 'MORTAL 6'];
+  const CPO = {}, CPR = [];
+
+  const E = (p, tag, cls, html) => { const d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; p.appendChild(d); return d; };
+  function cin(p, id, label, o) {
+    o = o || {};
+    const e = document.createElement(o.multi ? 'textarea' : 'input');
+    if (!o.multi) e.type = o.type || 'text';
+    e.spellcheck = false; e.autocomplete = 'off';
+    e.className = 'f cf' + (o.cls ? ' ' + o.cls : '');
+    e.dataset.save = id; e.setAttribute('aria-label', label); F[id] = e;
+    if (o.ph) e.placeholder = o.ph;
+    if (o.min != null) e.min = o.min; if (o.max != null) e.max = o.max;
+    if (o.list) e.setAttribute('list', o.list);
+    p.appendChild(e); return e;
+  }
+  function csel(p, id, label, opts, ph, o) {
+    const e = document.createElement('select');
+    [''].concat(opts).forEach(v => { const op = document.createElement('option'); op.value = v; op.textContent = v || ph; e.appendChild(op); });
+    e.className = 'f cf' + (o && o.cls ? ' ' + o.cls : ''); e.dataset.save = id; e.setAttribute('aria-label', label); F[id] = e;
+    p.appendChild(e); return e;
+  }
+  function tbl(p, cols, heads, n, cell) {
+    const w = E(p, 'div', 'cp-scroll'), t = E(w, 'div', 'cp-tbl'); t.style.gridTemplateColumns = cols; if (cols.split(' ').length > 5) t.style.minWidth = '580px';
+    heads.forEach(h => E(t, 'b', null, h));
+    for (let i = 0; i < n; i++) cell(t, i);
+    return t;
+  }
+  const cpBar = (p, t) => E(p, 'div', 'cp-bar', t);
+  Object.keys(LP).forEach(k => { const d = E(CP, 'datalist'); d.id = 'dl-' + k; LP[k].forEach(v => { E(d, 'option').value = v; }); });
+
+  /* ---- page 1 ---- */
+  const C1 = E(CP, 'section', 'cp-page'); C1.setAttribute('aria-label', 'Cyberpunk 2020: page 1');
+  const top = E(C1, 'div', 'cp-top'), CL = E(top, 'div'), CR = E(top, 'div');
+  let rw = E(CL, 'div', 'cp-row'); cpBar(rw, 'HANDLE'); cin(rw, 'cp.handle', 'Handle');
+  rw = E(CL, 'div', 'cp-row'); cpBar(rw, 'ROLE'); csel(rw, 'cp.role', 'Role', ROLES, 'Select role');
+  rw = E(CL, 'div', 'cp-row'); cpBar(rw, 'CHARACTER POINTS'); cin(rw, 'cp.points', 'Character points', { type: 'number', cls: 'n' });
+  cpBar(CL, 'STATS');
+  const sg = E(CL, 'div', 'cp-stats');
+  CPS.forEach(k => {
+    const c = E(sg, 'div', 'cp-stat'); E(c, 'b', null, k);
+    cin(c, 'cp.stat.' + k, STATNAME[k], { type: 'number', min: 0, max: 20, cls: 'n' });
+    if (k === 'REF') { E(c, 'span', null, '/'); cin(c, 'cp.REFm', 'Reflexes with armor or encumbrance penalty', { type: 'number', cls: 'n', ph: '–' }); }
+    if (k === 'EMP') { E(c, 'span', null, '/'); CPO.emp = E(c, 'span', 'cp-out', '–'); }
+  });
+  [['RUN', 'run'], ['LEAP', 'leap'], ['LIFT', 'lift'], ['CARRY', 'carry']].forEach(p => { const c = E(sg, 'div', 'cp-stat'); E(c, 'b', null, p[0]); CPO[p[1]] = E(c, 'span', 'cp-out wide', '–'); });
+  E(CL, 'p', 'cp-note', 'EMP: type your base value; the current value (after cyberware) is calculated.');
+  const lg = E(CL, 'div', 'cp-loc');
+  [['Head', '1'], ['Torso', '2-4'], ['R.Arm', '5'], ['L.Arm', '6'], ['R.Leg', '7-8'], ['L.Leg', '9-0']].forEach(l => {
+    const c = E(lg, 'div'); E(c, 'i', null, l[0] + '<br>' + l[1]); cin(c, 'cp.sp.' + l[0], l[0] + ' armor SP', { type: 'number', cls: 'n' });
+  });
+  E(CL, 'p', 'cp-note', 'ARMOR SP, by hit location');
+  const bx = E(CL, 'div', 'cp-boxes');
+  [['SAVE', 'save'], ['BTM', 'btm'], ['INITIATIVE', 'init'], ['HUMANITY', 'hum']].forEach(p => { const c = E(bx, 'div', 'cp-box'); E(c, 'i', null, p[0]); CPO[p[1]] = E(c, 'span', null, '–'); });
+  const wg = E(CL, 'div', 'cp-wounds');
+  WOUNDS.forEach((n, i) => {
+    const c = E(wg, 'div', 'cp-w'); E(c, 'i', null, n); const tk = E(c, 'div', 'cp-wt');
+    for (let j = 0; j < 4; j++) tick(tk, 'cp.w.' + (i * 4 + j), n + ' damage box ' + (j + 1), null, null, 12, 1);
+    E(c, 'em', null, 'Stun -' + i);
+  });
+  CPO.wound = E(CL, 'p', 'cp-wstate', 'Uninjured');
+
+  const dr = E(CR, 'div', 'cp-draw'); cpBar(dr, 'DRAWING OF CHARACTER');
+  const pimg = E(dr, 'img'); pimg.alt = 'Character portrait'; pimg.hidden = true;
+  const pph = E(dr, 'p', 'cp-note', 'Add a picture of your character.');
+  const pin = cin(dr, 'cp.portrait', 'Portrait data'); pin.type = 'hidden';
+  const pbt = E(dr, 'button', 'wz-mini', 'Choose image'), prm = E(dr, 'button', 'wz-mini', 'Remove');
+  pbt.type = prm.type = 'button';
+  const pf = E(dr, 'input'); pf.type = 'file'; pf.accept = 'image/*'; pf.hidden = true;
+  pbt.onclick = () => pf.click();
+  prm.onclick = () => { pin.value = ''; pin.dispatchEvent(new Event('input', { bubbles: true })); };
+  pf.onchange = () => {
+    const f = pf.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 380 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      pin.value = c.toDataURL('image/jpeg', .8); URL.revokeObjectURL(url);
+      pin.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    im.src = url; pf.value = '';
+  };
+
+  cpBar(C1, 'SKILLS');
+  E(C1, 'p', 'cp-note', 'Type each skill level. The number beside it is STAT + skill. Fill the circle for chipped skills. Your role’s special ability is highlighted.');
+  const skw = E(C1, 'div', 'cp-skills');
+  CPSK.forEach((g, gi) => {
+    const grp = E(skw, 'div', 'cp-grp'); E(grp, 'h4', null, g[0]);
+    g[2].split('|').forEach((name, i) => {
+      const row = E(grp, 'div', 'cp-sk'); if (gi === 0) row.dataset.sa = name;
+      if (name === 'Expert' || name === 'Language' || name === 'Martial Art') { E(row, 'span', null, name + ':'); cin(row, 'cp.skn.' + gi + '.' + i, name + ' name', { cls: 'nmi' }); }
+      else E(row, 'span', 'nm', name);
+      const lv = cin(row, 'cp.sk.' + gi + '.' + i, name + ' level', { type: 'number', min: 0, max: 20, cls: 'n s' });
+      if (g[1]) { tick(row, 'cp.ch.' + gi + '.' + i, name + ' chipped', null, null, 11, 1); CPR.push({ lv: lv, stat: g[1], out: E(row, 'span', 'tot') }); }
+    });
+  });
+  const og = E(skw, 'div', 'cp-grp'); E(og, 'h4', null, 'OTHER');
+  for (let i = 0; i < 5; i++) {
+    const row = E(og, 'div', 'cp-sk');
+    cin(row, 'cp.on.' + i, 'Other skill ' + (i + 1) + ' name', { cls: 'nmi' });
+    const ss = csel(row, 'cp.os.' + i, 'Other skill ' + (i + 1) + ' stat', CPS, 'Stat', { cls: 'ss' });
+    const lv = cin(row, 'cp.ol.' + i, 'Other skill ' + (i + 1) + ' level', { type: 'number', min: 0, max: 20, cls: 'n s' });
+    tick(row, 'cp.oc.' + i, 'Other skill ' + (i + 1) + ' chipped', null, null, 11, 1);
+    CPR.push({ lv: lv, sel: ss, out: E(row, 'span', 'tot') });
+  }
+
+  const bot = E(C1, 'div', 'cp-top');
+  const bl1 = E(bot, 'div');
+  [['REP', 'cp.rep'], ['CURRENT IP', 'cp.ip']].forEach(p => { const r = E(bl1, 'div', 'cp-row'); cpBar(r, p[0]); cin(r, p[1], p[0], { type: 'number', cls: 'n' }); });
+  const hr = E(bl1, 'div', 'cp-row'); cpBar(hr, 'HUMANITY'); CPO.hum2 = E(hr, 'span', 'cp-out wide', '–');
+  E(bl1, 'p', 'cp-note', 'Humanity = EMP × 10 minus the Humanity Loss (HL) of your cybernetics. Every 10 HL costs 1 EMP.');
+  const cy = E(bot, 'div'); cpBar(cy, 'CYBERNETICS');
+  const ct = tbl(cy, '1fr 52px 78px', ['Type', 'HL', 'Cost'], 16, (t, i) => {
+    cin(t, 'cp.cy.' + i + '.type', 'Cybernetics ' + (i + 1) + ' type', { list: 'dl-cyber' });
+    cin(t, 'cp.cy.' + i + '.hl', 'Cybernetics ' + (i + 1) + ' humanity loss', { type: 'number' });
+    cin(t, 'cp.cy.' + i + '.cost', 'Cybernetics ' + (i + 1) + ' cost', { type: 'number' });
+  });
+  E(ct, 'b', null, 'Total HL and Euro costs'); CPO.hl = E(ct, 'span', 'cp-out', '0'); CPO.cost = E(ct, 'span', 'cp-out', '0');
+  E(C1, 'p', 'cp-credit', 'Layout based on the official Cyberpunk 2020 character sheet, © R. Talsorian Games, 1991. Permission granted for personal photocopying only.');
+
+  /* ---- page 2 ---- */
+  const C2 = E(CP, 'section', 'cp-page'); C2.setAttribute('aria-label', 'Cyberpunk 2020: lifepath, gear and weapons');
+  E(C2, 'div', 'cp-title', 'LIFEPATH, GEAR & WEAPONS');
+  const t2 = E(C2, 'div', 'cp-top'), LL = E(t2, 'div'), RR = E(t2, 'div');
+  const lpRow = (p, lab, id, list) => { const r = E(p, 'div', 'cp-row'); E(r, 'span', 'cp-lab', lab); cin(r, id, lab, { list: 'dl-' + list }); };
+  E(LL, 'h3', null, 'LIFEPATH'); cpBar(LL, 'Style');
+  [['Clothes', 'clothes', 'clothes'], ['Hair', 'hairstyle', 'hair'], ['Affectations', 'affect', 'affect'], ['Ethnicity', 'ethnic', 'ethnic'], ['Language', 'lang', 'lang']].forEach(a => lpRow(LL, a[0], 'cp.' + a[1], a[2]));
+  cpBar(LL, 'Family Background');
+  rw = E(LL, 'div', 'cp-row'); csel(rw, 'cp.famrank', 'Family ranking', FAMRANK, 'Select family ranking');
+  cin(LL, 'cp.family', 'Family background details', { multi: true, cls: 'tall' });
+  cpBar(LL, '# Siblings');
+  rw = E(LL, 'div', 'cp-row'); E(rw, 'span', null, '♂'); cin(rw, 'cp.sibM', 'Brothers', { type: 'number', min: 0, cls: 'n' }); E(rw, 'span', null, '♀'); cin(rw, 'cp.sibF', 'Sisters', { type: 'number', min: 0, cls: 'n' });
+  cpBar(LL, 'Motivations');
+  [['Traits', 'traits', 'traits'], ['Valued Person', 'valperson', 'valperson'], ['Value Most', 'valmost', 'valmost'], ['Feel About People', 'feel', 'feel'], ['Valued Possession', 'valpos', 'valpos']].forEach(a => lpRow(LL, a[0], 'cp.' + a[1], a[2]));
+  cpBar(LL, 'Life Events'); E(LL, 'p', 'cp-note', 'One event for each year after age 16.');
+  cin(LL, 'cp.events', 'Life events', { multi: true, cls: 'tall xl' });
+
+  cpBar(RR, 'GEAR');
+  const gt = tbl(RR, '1fr 70px 56px', ['Type', 'Cost', 'Wt'], 30, (t, i) => {
+    cin(t, 'cp.g.' + i + '.type', 'Gear ' + (i + 1));
+    cin(t, 'cp.g.' + i + '.cost', 'Gear ' + (i + 1) + ' cost', { type: 'number' });
+    cin(t, 'cp.g.' + i + '.wt', 'Gear ' + (i + 1) + ' weight', { type: 'number' });
+  });
+  E(gt, 'b', null, 'Totals'); CPO.gcost = E(gt, 'span', 'cp-out', '0'); CPO.gwt = E(gt, 'span', 'cp-out', '0');
+  E(RR, 'p', 'cp-note', 'Carry capacity (BODY × 10 kg) is shown next to your stats.');
+  cpBar(RR, 'WEAPONS');
+  tbl(RR, '1.9fr 1fr .8fr .8fr .8fr 1.2fr .8fr .7fr .8fr', ['Name', 'Type', 'WA', 'Conc.', 'Avail.', 'Dam.', '#Shots', 'ROF', 'Rel.'], 14, (t, i) => {
+    const w = 'cp.wp.' + i + '.', n = 'Weapon ' + (i + 1) + ' ';
+    cin(t, w + 'name', n + 'name');
+    csel(t, w + 'type', n + 'type', S('P|SMG|SHG|RIF|HVY|MEL|EXO'), '–');
+    cin(t, w + 'wa', n + 'accuracy', { type: 'number' });
+    csel(t, w + 'conc', n + 'concealability', S('P|J|L|N'), '–');
+    csel(t, w + 'avail', n + 'availability', S('E|C|P|R'), '–');
+    cin(t, w + 'dam', n + 'damage');
+    cin(t, w + 'shots', n + 'shots', { type: 'number' });
+    cin(t, w + 'rof', n + 'rate of fire', { type: 'number' });
+    csel(t, w + 'rel', n + 'reliability', S('VR|ST|UR'), '–');
+  });
+  E(RR, 'p', 'cp-note', 'Conc: P pocket, J jacket, L long coat, N cannot be hidden · Avail: E excellent, C common, P poor, R rare · Rel: VR very reliable, ST standard, UR unreliable.');
+
+  /* ---- Cyberpunk calculations ---- */
+  const btmOf = b => b <= 2 ? 0 : b <= 4 ? -1 : b <= 7 ? -2 : b <= 9 ? -3 : b === 10 ? -4 : -5;
+  function cpCalc() {
+    const gv = id => { const v = parseFloat(F[id].value); return isNaN(v) ? 0 : v; };
+    const has = id => F[id].value !== '';
+    const st = {}; CPS.forEach(k => { st[k] = gv('cp.stat.' + k); });
+    if (has('cp.REFm')) st.REF = gv('cp.REFm');
+    let hl = 0, cost = 0, gc = 0, gw = 0, i;
+    for (i = 0; i < 16; i++) { hl += gv('cp.cy.' + i + '.hl'); cost += gv('cp.cy.' + i + '.cost'); }
+    for (i = 0; i < 30; i++) { gc += gv('cp.g.' + i + '.cost'); gw += gv('cp.g.' + i + '.wt'); }
+    const hasE = has('cp.stat.EMP'), hum = Math.max(0, st.EMP * 10 - hl);
+    st.EMP = hasE ? Math.floor(hum / 10) : 0;
+    CPO.emp.textContent = hasE ? st.EMP : '–';
+    CPO.hum.textContent = CPO.hum2.textContent = hasE ? hum : '–';
+    const hasM = has('cp.stat.MA'), hasB = has('cp.stat.BODY'), ma = st.MA, bd = st.BODY;
+    CPO.run.textContent = hasM ? ma * 3 + ' m' : '–';
+    CPO.leap.textContent = hasM ? +(ma * 3 / 4).toFixed(1) + ' m' : '–';
+    CPO.lift.textContent = hasB ? bd * 40 + ' kg' : '–';
+    CPO.carry.textContent = hasB ? bd * 10 + ' kg' : '–';
+    CPO.save.textContent = hasB ? bd : '–';
+    CPO.btm.textContent = hasB ? (btmOf(bd) ? sign(btmOf(bd)) : '0') : '–';
+    CPO.init.textContent = (has('cp.stat.REF') || has('cp.REFm')) ? (st.REF + gv('cp.sk.0.2')) + ' + 1d10' : '–';
+    CPR.forEach(r => {
+      const k = r.stat || r.sel.value;
+      r.out.textContent = (r.lv.value !== '' && k) ? '= ' + (st[k] + parseFloat(r.lv.value)) : '';
+    });
+    CP.querySelectorAll('[data-sa]').forEach(r => r.classList.toggle('role', ROLE_SA[F['cp.role'].value] === r.dataset.sa));
+    let n = 0; for (i = 0; i < 40; i++) if (F['cp.w.' + i].dataset.s === '1') n++;
+    const wi = Math.ceil(n / 4) - 1;
+    CPO.wound.textContent = n ? 'Wound state: ' + WOUNDS[wi][0] + WOUNDS[wi].slice(1).toLowerCase() + ' (Stun -' + wi + ')' : 'Uninjured';
+    CPO.hl.textContent = hl; CPO.cost.textContent = cost; CPO.gcost.textContent = gc; CPO.gwt.textContent = +gw.toFixed(2);
+    const pv = F['cp.portrait'].value; pimg.hidden = !pv; pph.hidden = !!pv; if (pv) pimg.src = pv; else pimg.removeAttribute('src');
+  }
+
+  const sign = n => (n >= 0 ? '+' + n : '-' + Math.abs(n));
+  const num = (e, dflt) => { const v = parseInt(e.value, 10); return isNaN(v) ? dflt : v; };
+
+  function recalc() {
+    const mods = {};
+    ABS.forEach(a => {
+      const sc = num(F['p1.score.' + a], 10);
+      mods[a] = Math.floor((sc - 10) / 2);
+      OUT['mod.' + a].textContent = sign(mods[a]);
+    });
+    let level = 1;
+    const nums = (F['p1.level'].value || '').match(/\d+/g);
+    if (nums) level = Math.min(30, Math.max(1, nums.reduce((s, x) => s + parseInt(x, 10), 0)));
+    const prof = 2 + Math.floor((level - 1) / 4);
+    OUT.prof.textContent = sign(prof);
+    let perception = 0;
+    ROWS.forEach(r => {
+      const st = parseInt(F[r.id].dataset.s, 10) || 0;
+      const b = mods[r.ab] + (st === 2 ? prof * 2 : st === 1 ? prof : 0);
+      r.val.textContent = sign(b);
+      if (r.name === 'Perception') perception = b;
+    });
+    OUT.passive.textContent = String(10 + perception);
+    OUT.init.textContent = sign(mods.DEX);
+    const sa = F['p3.ability'].value;
+    if (sa && mods[sa] !== undefined) {
+      OUT.dc.textContent = String(8 + prof + mods[sa]);
+      OUT.atk.textContent = sign(prof + mods[sa]);
+    } else {
+      OUT.dc.textContent = '–'; OUT.atk.textContent = '–';
+    }
+    cpCalc();
+  }
+  function syncEmpty() {
+    document.querySelectorAll('select.f').forEach(s => s.classList.toggle('empty', s.value === ''));
+  }
+
+  /* =====================================================
+     SAVING
+     ===================================================== */
+  const KEY = 'rpg-character-sheet-v1';
+  const savedEl = document.getElementById('saved');
+  let timer = null;
+  function collect() {
+    const o = {};
+    Object.keys(F).forEach(id => { const e = F[id]; o[id] = e.dataset.s !== undefined ? parseInt(e.dataset.s, 10) : e.value; });
+    o._system = system;
+    return o;
+  }
+  function apply(o) {
+    if (o._system) setSys(o._system);
+    Object.keys(o).forEach(id => {
+      const e = F[id]; if (!e) return;
+      if (e.dataset.s !== undefined) { e.dataset.s = String(o[id]); e.setAttribute('aria-checked', o[id] ? 'true' : 'false'); }
+      else e.value = o[id];
+    });
+    syncEmpty(); recalc();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(collect())); savedEl.textContent = 'Saved'; }
+    catch (e) { savedEl.textContent = 'Not saved (storage blocked)'; }
+  }
+  function changed() {
+    recalc(); syncEmpty();
+    savedEl.textContent = '';
+    clearTimeout(timer); timer = setTimeout(save, 300);
+  }
+  document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.save) changed(); });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.save) changed(); });
+  function flip(t) {
+    const max = parseInt(t.dataset.max, 10);
+    const s = ((parseInt(t.dataset.s, 10) || 0) + 1) % (max + 1);
+    t.dataset.s = String(s); t.setAttribute('aria-checked', s ? 'true' : 'false'); changed();
+  }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.tick'); if (t) flip(t); });
+  document.addEventListener('keydown', e => {
+    if ((e.key === ' ' || e.key === 'Enter') && e.target.classList && e.target.classList.contains('tick')) { e.preventDefault(); flip(e.target); }
+  });
+
+  document.getElementById('btn-print').onclick = () => window.print();
+  document.getElementById('btn-export').onclick = async () => {
+    const name = ((system === 'cp' ? F['cp.handle'] : F['p1.name']).value || 'character').trim().replace(/[^\w\-]+/g, '-') || 'character';
+    try {
+      const dl = window.claude && await window.claude.use('downloads');
+      if (dl) { await dl.save({ filename: name + '.json', data: JSON.stringify(collect(), null, 2) }); return; }
+    } catch (err) { if (err && err.code === 'declined') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(collect(), null, 2)], { type: 'application/json' }));
+    a.download = name + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const fileIn = document.getElementById('file-import');
+  document.getElementById('btn-import').onclick = () => fileIn.click();
+  fileIn.onchange = () => {
+    const f = fileIn.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { apply(JSON.parse(r.result)); save(); } catch (err) { savedEl.textContent = 'That file could not be read'; } fileIn.value = ''; };
+    r.readAsText(f);
+  };
+  document.getElementById('btn-clear').onclick = () => {
+    if (!confirm(window.__t('confirmClear'))) return;
+    const o = {}; Object.keys(F).filter(id => (id.indexOf('cp.') === 0) === (system === 'cp')).forEach(id => { o[id] = F[id].dataset.s !== undefined ? 0 : ''; });
+    apply(o); save();
+  };
+
+  try { const s = localStorage.getItem(KEY); if (s) apply(JSON.parse(s)); } catch (e) { /* storage unavailable */ }
+  syncEmpty(); recalc();
+  function fitPages() {
+    const k = Math.max(.34, Math.min(1, (document.documentElement.clientWidth - 12) / 844));
+    document.querySelectorAll('#sheet .page').forEach(pg => { pg.style.zoom = k < 1 ? k : ''; });
+  }
+  fitPages(); window.addEventListener('resize', fitPages); window.addEventListener('orientationchange', fitPages);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var wiz = document.getElementById('wizard');
+  var bar = document.querySelector('.bar');
+  var sheetField = function (id) { return document.querySelector('[data-save="' + id + '"]'); };
+  var DIE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="5.5" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="5.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="10.5" cy="10.5" r="1.1" fill="currentColor"/></svg>';
+
+  /* ---------- translations (menu only; the sheet stays in English) ---------- */
+  var PT = {
+    dlg: 'Configuração da ficha de personagem',
+    warn_k: 'ANTES DE COMEÇAR', warn_h: 'Jogue com o seu Mestre do Jogo',
+    warn_p1: 'Esta ficha foi feita para ser usada <strong>em uma sessão com o seu Mestre do Jogo (Game Master / Dungeon Master)</strong>. Ele pode ajudar você a escolher opções que combinem com a campanha, explicar regras de que você tiver dúvida e aprovar o seu personagem.',
+    warn_p2: 'Se puder, peça que ele fique com você (pessoalmente ou por chamada) enquanto você preenche. Você pode mudar qualquer coisa depois.',
+    warn_btn: 'Entendi, continuar',
+    exp_k: 'SUA EXPERIÊNCIA', exp_h: 'Você é novo em RPGs?',
+    exp_p: 'Escolha o que combina com você. De qualquer forma, você poderá editar todos os campos da ficha depois.',
+    new_t: 'Sou iniciante', new_d: 'Me guie passo a passo.',
+    pro_t: 'Já conheço RPGs', pro_d: 'Me leve direto para a ficha completa.',
+    back: 'Voltar', next: 'Avançar',
+    s1_k: 'ETAPA 1 DE 3', s1_h: 'Quem é o seu personagem?', s1_p: 'Escreva o que quiser. Tudo aqui é opcional e pode ser mudado depois.',
+    l_name: 'NOME DO PERSONAGEM', l_player: 'NOME DO JOGADOR', l_age: 'IDADE', l_height: 'ALTURA', l_weight: 'PESO',
+    l_eyes: 'OLHOS', l_skin: 'PELE', l_hair: 'CABELO', l_appearance: 'APARÊNCIA', l_backstory: 'HISTÓRIA DE VIDA',
+    s2_k: 'ETAPA 2 DE 3', s2_h: 'Escolha suas opções', s2_p: 'Escolha nas listas (as opções ficam em inglês, como na ficha). Não sabe o que algo significa? Pergunte ao seu Mestre do Jogo.',
+    l_class: 'CLASSE', l_level: 'NÍVEL', l_race: 'RAÇA', l_bg: 'ANTECEDENTE', l_align: 'TENDÊNCIA',
+    l_cast: 'HABILIDADE DE CONJURAÇÃO <small>(só para conjuradores)</small>', choose: 'Escolha…', nocast: 'Não é conjurador',
+    s3_k: 'ETAPA 3 DE 3', s3_h: 'Defina seus atributos',
+    s3_p: 'Seu Mestre do Jogo dirá como obter esses números (rolando dados ou usando um conjunto fixo, como 15, 14, 13, 12, 10, 8). Todo o resto da ficha é calculado a partir deles.',
+    finish: 'Concluir e abrir minha ficha',
+    a_STR_n: 'Força', a_STR_d: 'Poder físico', a_DEX_n: 'Destreza', a_DEX_d: 'Agilidade e reflexos',
+    a_CON_n: 'Constituição', a_CON_d: 'Saúde e resistência', a_INT_n: 'Inteligência', a_INT_d: 'Memória e raciocínio',
+    a_WIS_n: 'Sabedoria', a_WIS_d: 'Percepção e intuição', a_CHA_n: 'Carisma', a_CHA_d: 'Força de personalidade',
+    bar: 'Ferramentas da ficha', print: 'Imprimir', export: 'Exportar arquivo', import: 'Importar arquivo', clear: 'Limpar ficha',
+    hint: 'Clique em um círculo uma vez para proficiência e duas vezes para especialização.',
+    saved: 'Salvo', nosave: 'Não salvo (armazenamento bloqueado)', badfile: 'Não foi possível ler esse arquivo',
+    rollall: 'Rolar todos (4d6, descartando o menor)', rollnote: 'Cada valor rola quatro dados de seis lados e descarta o menor. Você também pode digitar seus próprios números.',
+    sys_k: 'SEU JOGO', sys_h: 'Qual sistema vocês vão jogar?', sys_p: 'Escolha o jogo da sua mesa. A ficha e as etapas guiadas se adaptam a ele.',
+    dnd_t: 'Dungeons & Dragons 5ª Edição', cp_t: 'Cyberpunk 2020',
+    l_handle: 'CODINOME (HANDLE)', l_cpts: 'PONTOS DE PERSONAGEM', l_sibm: 'IRMÃOS', l_sibf: 'IRMÃS', l_family: 'ANTECEDENTES DA FAMÍLIA', l_events: 'EVENTOS DA VIDA',
+    l_role: 'FUNÇÃO (ROLE)', l_famrank: 'ORIGEM FAMILIAR', l_clothes: 'ROUPAS', l_affect: 'ADEREÇOS E MARCAS', l_ethnic: 'ETNIA', l_lang: 'IDIOMA',
+    l_traits: 'TRAÇOS DE PERSONALIDADE', l_valperson: 'PESSOA MAIS IMPORTANTE', l_valmost: 'O QUE MAIS VALORIZA', l_feel: 'O QUE SENTE SOBRE AS PESSOAS', l_valpos: 'POSSE MAIS VALIOSA',
+    c3_p: 'Seu Mestre do Jogo dirá como obter esses números (rolar 1d10 para cada atributo é o método rápido). Corrida, Salto, Carga, Salvamento, BTM e Humanidade são calculados a partir deles.',
+    crall: 'Rolar todos os nove (1d10 cada)', crnote: 'Você também pode digitar os seus números (de 1 a 10).',
+    c_INT_n: 'Inteligência', c_INT_d: 'Raciocínio e percepção', c_REF_n: 'Reflexos', c_REF_d: 'Velocidade e coordenação em combate',
+    c_TECH_n: 'Habilidade Técnica', c_TECH_d: 'Consertar, construir e invadir equipamentos', c_COOL_n: 'Frieza (Cool)', c_COOL_d: 'Sangue-frio e força de vontade',
+    c_ATTR_n: 'Atratividade', c_ATTR_d: 'Aparência e presença', c_LUCK_n: 'Sorte', c_LUCK_d: 'Fortuna que você pode gastar em apuros',
+    c_MA_n: 'Movimentação', c_MA_d: 'Quão rápido você se move', c_BODY_n: 'Constituição Física', c_BODY_d: 'Resistência e força',
+    c_EMP_n: 'Empatia', c_EMP_d: 'Sensibilidade com os outros (cibernéticos reduzem)',
+    autotoast: 'Valores sugeridos preenchidos: PV, dados de vida, deslocamento, CA e salvaguardas. Confirme com o seu Mestre do Jogo.',
+    dark: '☾ Modo escuro', light: '☀ Modo claro',
+    confirmClear: 'Limpar todos os campos desta ficha? Exporte antes se quiser guardar uma cópia.'
+  };
+  var EN = { autotoast: 'Suggested values filled in: HP, hit dice, speed, AC and saving throws. Check them with your Game Master.', dark: '☾ Dark mode', light: '☀ Light mode',
+    confirmClear: 'Clear every field on this sheet? Export it first if you want to keep a copy.' };
+  var lang = 'en';
+  var t = function (k) { return (lang === 'pt' && PT[k]) || EN[k] || ''; };
+  window.__t = t;
+
+  /* ---------- dropdowns copy their choices from the sheet's own lists ---------- */
+  function blankOpt(key) { var o = document.createElement('option'); o.value = ''; o.dataset.i18n = key; o.textContent = key === 'nocast' ? 'Not a spellcaster' : 'Choose…'; return o; }
+  wiz.querySelectorAll('select[data-src]').forEach(function (sel) {
+    var src = sheetField(sel.dataset.src);
+    sel.appendChild(blankOpt(sel.dataset.src === 'p3.ability' ? 'nocast' : 'choose'));
+    Array.prototype.slice.call(src.options).forEach(function (o) {
+      if (o.value) { var c = document.createElement('option'); c.value = o.value; c.textContent = o.textContent; sel.appendChild(c); }
+    });
+  });
+  wiz.querySelectorAll('select[data-dl]').forEach(function (sel) {
+    sel.appendChild(blankOpt('choose'));
+    Array.prototype.slice.call(document.getElementById('dl-' + sel.dataset.dl).options).forEach(function (o) { var c = document.createElement('option'); c.value = c.textContent = o.value; sel.appendChild(c); });
+  });
+  var lv = document.getElementById('w-level');
+  lv.appendChild(blankOpt('choose'));
+  for (var i = 1; i <= 20; i++) { var o = document.createElement('option'); o.value = String(i); o.textContent = String(i); lv.appendChild(o); }
+
+  /* ---------- attributes ---------- */
+  var AT = [['STR','Strength','Physical power'],['DEX','Dexterity','Agility and reflexes'],['CON','Constitution','Health and stamina'],
+            ['INT','Intelligence','Memory and reasoning'],['WIS','Wisdom','Awareness and insight'],['CHA','Charisma','Force of personality']];
+  var abox = document.getElementById('wz-attrs');
+  AT.forEach(function (a) {
+    var r = document.createElement('div'); r.className = 'wz-attr';
+    r.innerHTML = '<div><b data-i18n="a_' + a[0] + '_n">' + a[1] + '</b><small data-i18n="a_' + a[0] + '_d">' + a[2] + '</small><small class="rolled" id="r-' + a[0] + '"></small></div>' +
+      '<input class="wz-in" type="number" min="1" max="30" placeholder="10" id="w-' + a[0] + '" aria-label="' + a[1] + '" data-i18n-aria="a_' + a[0] + '_n">' +
+      '<button type="button" class="dice-btn" data-ab="' + a[0] + '">' + DIE + '</button>' +
+      '<div class="mod" id="m-' + a[0] + '" aria-hidden="true">+0</div>';
+    abox.appendChild(r);
+    r.querySelector('.dice-btn').addEventListener('click', function () { wizRoll(a[0]); });
+    r.querySelector('input').addEventListener('input', function (e) {
+      if (e.isTrusted) document.getElementById('r-' + a[0]).textContent = '';
+      var v = parseInt(e.target.value, 10); if (isNaN(v)) v = 10;
+      var m = Math.floor((v - 10) / 2);
+      document.getElementById('m-' + a[0]).textContent = (m >= 0 ? '+' : '-') + Math.abs(m);
+    });
+  });
+
+  /* ---------- Cyberpunk guided step: stats ---------- */
+  var CPST = [['INT','Intelligence','Problem solving and awareness'],['REF','Reflexes','Speed and coordination in combat'],['TECH','Technical Ability','Fixing, building and hacking gear'],
+              ['COOL','Cool','Nerve and willpower'],['ATTR','Attractiveness','Looks and presence'],['LUCK','Luck','Fortune you can spend in a pinch'],
+              ['MA','Movement Allowance','How fast you move'],['BODY','Body Type','Toughness and strength'],['EMP','Empathy','Feeling for others (cyberware lowers it)']];
+  var btmOf = function (b) { return b <= 2 ? 0 : b <= 4 ? -1 : b <= 7 ? -2 : b <= 9 ? -3 : b === 10 ? -4 : -5; };
+  function cpHint(k, v) {
+    if (isNaN(v)) return '';
+    if (k === 'MA') return 'Run ' + v * 3 + ' m';
+    if (k === 'BODY') return 'BTM ' + btmOf(v) + ' · Lift ' + v * 40 + ' kg';
+    if (k === 'EMP') return 'Humanity ' + v * 10;
+    return '';
+  }
+  var cbox = document.getElementById('wz-cattrs');
+  CPST.forEach(function (a) {
+    var k = a[0], r = document.createElement('div'); r.className = 'wz-attr cs';
+    r.innerHTML = '<div><b data-i18n="c_' + k + '_n">' + a[1] + '</b><small data-i18n="c_' + k + '_d">' + a[2] + '</small><small class="rolled" id="r-c-' + k + '"></small><small id="h-c-' + k + '"></small></div>' +
+      '<input class="wz-in" type="number" min="1" max="10" placeholder="5" id="wc-' + k + '" aria-label="' + a[1] + '" data-i18n-aria="c_' + k + '_n">' +
+      '<button type="button" class="dice-btn" data-cab="' + k + '">' + DIE + '</button>';
+    cbox.appendChild(r);
+    r.querySelector('.dice-btn').addEventListener('click', function () { cpWizRoll(k); });
+    r.querySelector('input').addEventListener('input', function (e) {
+      if (e.isTrusted) document.getElementById('r-c-' + k).textContent = '';
+      document.getElementById('h-c-' + k).textContent = cpHint(k, parseInt(e.target.value, 10));
+    });
+  });
+
+  /* ---------- dice: 4d6, drop the lowest ---------- */
+  function d6() { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % 6 + 1; }
+  function roll() {
+    var d = [d6(), d6(), d6(), d6()], lo = d.indexOf(Math.min.apply(null, d));
+    var kept = d.filter(function (_, i) { return i !== lo; }).sort(function (x, y) { return y - x; });
+    return { total: kept[0] + kept[1] + kept[2], text: kept.join(' + ') + ' + <s>' + d[lo] + '</s>' };
+  }
+  function wizRoll(ab) {
+    var r = roll(), inp = document.getElementById('w-' + ab);
+    inp.value = String(r.total); inp.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('r-' + ab).innerHTML = r.text + ' = ' + r.total;
+  }
+  var toastEl = document.createElement('div'); toastEl.id = 'toast'; toastEl.setAttribute('role', 'status'); toastEl.setAttribute('aria-live', 'polite');
+  document.body.appendChild(toastEl);
+  var toastTimer = null;
+  function sheetRoll(ab) {
+    var r = roll(); put('p1.score.' + ab, String(r.total));
+    toastEl.innerHTML = ab + ': ' + r.text + ' = ' + r.total; toastEl.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 5000);
+  }
+  AT.forEach(function (a) {
+    var bx = sheetField('p1.score.' + a[0]).parentElement.parentElement;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'dice-btn'; b.dataset.ab = a[0]; b.innerHTML = DIE;
+    b.addEventListener('click', function () { sheetRoll(a[0]); });
+    bx.appendChild(b);
+  });
+  document.getElementById('wz-rollall').onclick = function () { AT.forEach(function (a) { wizRoll(a[0]); }); };
+  function d10() { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % 10 + 1; }
+  function cpWizRoll(k) {
+    var v = d10(), i = document.getElementById('wc-' + k);
+    i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('r-c-' + k).textContent = '1d10 = ' + v;
+  }
+  function toast(h) {
+    toastEl.innerHTML = h; toastEl.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 6000);
+  }
+  CPST.forEach(function (a) {
+    var inp = sheetField('cp.stat.' + a[0]), b = document.createElement('button');
+    b.type = 'button'; b.className = 'dice-btn'; b.dataset.cab = a[0]; b.innerHTML = DIE;
+    b.addEventListener('click', function () { var v = d10(); put('cp.stat.' + a[0], String(v)); toast(a[0] + ': 1d10 = ' + v); });
+    inp.parentNode.insertBefore(b, inp.nextSibling);
+  });
+  document.getElementById('wz-crollall').onclick = function () { CPST.forEach(function (a) { cpWizRoll(a[0]); }); };
+
+  /* ---------- toolbar labels ---------- */
+  [['btn-print','print'],['btn-export','export'],['btn-import','import'],['btn-clear','clear']].forEach(function (p) {
+    document.getElementById(p[0]).dataset.i18n = p[1];
+  });
+  bar.querySelector('.hint').dataset.i18n = 'hint';
+  bar.dataset.i18nAria = 'bar';
+
+  /* ---------- apply language ---------- */
+  function applyLang() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      if (el._en === undefined) el._en = el.innerHTML;
+      el.innerHTML = (lang === 'pt' && PT[el.dataset.i18n]) || el._en;
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+      if (el._enA === undefined) el._enA = el.getAttribute('aria-label');
+      el.setAttribute('aria-label', (lang === 'pt' && PT[el.dataset.i18nAria]) || el._enA);
+    });
+    wiz.lang = bar.lang = lang === 'pt' ? 'pt-BR' : 'en';
+    wiz.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    document.querySelectorAll('.dice-btn[data-ab]').forEach(function (b) {
+      var a = AT.filter(function (x) { return x[0] === b.dataset.ab; })[0];
+      var l = lang === 'pt' ? 'Rolar ' + PT['a_' + a[0] + '_n'] + ' (4d6, descartando o menor)' : 'Roll ' + a[1] + ' (4d6, drop lowest)';
+      b.setAttribute('aria-label', l); b.title = l;
+    });
+    document.querySelectorAll('.dice-btn[data-cab]').forEach(function (b) {
+      var a = CPST.filter(function (x) { return x[0] === b.dataset.cab; })[0];
+      var l = (lang === 'pt' ? 'Rolar 1d10: ' + PT['c_' + a[0] + '_n'] : 'Roll 1d10: ' + a[1]);
+      b.setAttribute('aria-label', l); b.title = l;
+    });
+    themeLabels();
+  }
+  function setLang(l) { lang = l; try { localStorage.setItem('rpg-lang', l); } catch (e) {} applyLang(); }
+
+  /* saved-status messages are written by the sheet in English; translate them */
+  var SMAP = { 'Saved': 'saved', 'Not saved (storage blocked)': 'nosave', 'That file could not be read': 'badfile' };
+  var sv = document.getElementById('saved');
+  new MutationObserver(function () {
+    var k = SMAP[sv.textContent]; if (lang === 'pt' && k) sv.textContent = PT[k];
+  }).observe(sv, { childList: true });
+
+  /* ---------- theme ---------- */
+  var themeBtns = [];
+  function themeLabels() {
+    var d = root.classList.contains('dark');
+    themeBtns.forEach(function (b) { b.textContent = t(d ? 'light' : 'dark'); b.setAttribute('aria-pressed', String(d)); });
+  }
+  function toggleTheme() {
+    var d = !root.classList.contains('dark'); root.classList.toggle('dark', d);
+    try { localStorage.setItem('rpg-theme', d ? 'dark' : 'light'); } catch (e) {}
+    themeLabels();
+  }
+  var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'theme-btn';
+  bar.insertBefore(tb, document.getElementById('saved'));
+  themeBtns = [tb].concat(Array.prototype.slice.call(wiz.querySelectorAll('.theme-btn')));
+  themeBtns.forEach(function (b) { b.addEventListener('click', toggleTheme); });
+
+  /* ---------- wizard flow ---------- */
+  function show(id) {
+    wiz.querySelectorAll('.wz-screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+    wiz.querySelector('.wz-card').dataset.screen = id;
+    var h = document.getElementById(id).querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    wiz.scrollTop = 0;
+  }
+  function openSheet() { document.body.classList.remove('wizard-on'); window.scrollTo(0, 0); }
+
+  function put(id, value) {
+    var el = sheetField(id); if (!el || value === '') return;
+    el.value = value;
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  }
+  function finish() {
+    putAll('dnd');
+    AT.forEach(function (a) {
+      var v = parseInt(document.getElementById('w-' + a[0]).value, 10);
+      if (!isNaN(v)) put('p1.score.' + a[0], String(Math.min(30, Math.max(1, v))));
+    });
+    var cast = document.getElementById('w-cast').value, cls = document.getElementById('w-class').value;
+    if (cast && cls) put('p3.class', cls);
+    dndAuto();
+    openSheet();
+  }
+  function putAll(sysName) {
+    wiz.querySelectorAll('.wz-screen[data-sys="' + sysName + '"] [data-to]').forEach(function (w) {
+      var v = w.value.trim();
+      w.dataset.to.split(',').forEach(function (id) { put(id, v); });
+    });
+  }
+  function cpFinish() {
+    putAll('cp');
+    CPST.forEach(function (a) {
+      var v = parseInt(document.getElementById('wc-' + a[0]).value, 10);
+      if (!isNaN(v)) put('cp.stat.' + a[0], String(Math.min(10, Math.max(1, v))));
+    });
+    openSheet();
+  }
+  /* D&D: suggested values from class, race, level and attributes (only fills empty fields) */
+  var HD = { Artificer: 8, Barbarian: 12, Bard: 8, Cleric: 8, Druid: 8, Fighter: 10, Monk: 8, Paladin: 10, Ranger: 10, Rogue: 8, Sorcerer: 6, Warlock: 8, Wizard: 6 };
+  var SV = { Artificer: ['CON','INT'], Barbarian: ['STR','CON'], Bard: ['DEX','CHA'], Cleric: ['WIS','CHA'], Druid: ['INT','WIS'], Fighter: ['STR','CON'], Monk: ['STR','DEX'],
+             Paladin: ['WIS','CHA'], Ranger: ['STR','DEX'], Rogue: ['DEX','INT'], Sorcerer: ['CON','CHA'], Warlock: ['WIS','CHA'], Wizard: ['INT','WIS'] };
+  function dndAuto() {
+    var cls = document.getElementById('w-class').value; if (!cls) return;
+    var L = parseInt(document.getElementById('w-level').value, 10) || 1, hd = HD[cls];
+    var md = function (a) { var v = parseInt(sheetField('p1.score.' + a).value, 10); return Math.floor(((isNaN(v) ? 10 : v) - 10) / 2); };
+    var con = md('CON'), hp = Math.max(1, hd + con + (L - 1) * Math.max(1, Math.floor(hd / 2) + 1 + con));
+    var fill = function (id, v) { if (sheetField(id).value === '') put(id, String(v)); };
+    fill('p1.hdTotal', L); fill('p1.hd', 'd' + hd); fill('p1.hpMax', hp); fill('p1.hp', hp); fill('p1.ac', 10 + md('DEX'));
+    var race = document.getElementById('w-race').value;
+    if (race) fill('p1.speed', (race === 'Dwarf' || race === 'Gnome' || race === 'Halfling' ? 25 : race === 'Centaur' ? 40 : 30) + ' ft.');
+    SV[cls].forEach(function (a) { var tk = sheetField('p1.save.' + a); if (tk.dataset.s === '0') tk.click(); });
+    toast(t('autotoast'));
+  }
+  wiz.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]'); if (b) show(b.dataset.go);
+    var l = e.target.closest('[data-lang]'); if (l) setLang(l.dataset.lang);
+  });
+  var sys = 'dnd';
+  document.getElementById('wz-dnd').onclick = function () { sys = 'dnd'; window.__setSys('dnd'); show('wz-exp'); };
+  document.getElementById('wz-cp').onclick = function () { sys = 'cp'; window.__setSys('cp'); show('wz-exp'); };
+  document.getElementById('wz-new').onclick = function () { show(sys === 'cp' ? 'wz-c1' : 'wz-s1'); };
+  document.getElementById('wz-cfinish').onclick = cpFinish;
+  document.getElementById('wz-pro').onclick = openSheet;
+  document.getElementById('wz-finish').onclick = finish;
+
+  var saved = null; try { saved = localStorage.getItem('rpg-lang'); } catch (e) {}
+  lang = saved || ((navigator.language || '').toLowerCase().indexOf('pt') === 0 ? 'pt' : 'en');
+  applyLang();
+  var first = document.querySelector('#wz-warn h1'); first.tabIndex = -1; first.focus({ preventScroll: true });
+})();
+</script>
+
+</body>
+</html>
